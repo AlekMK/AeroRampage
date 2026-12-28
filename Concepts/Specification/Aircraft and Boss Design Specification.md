@@ -2,7 +2,7 @@
 
 ## 1. Visual Direction
 
-- Modern 3D graphics with realistic materials and lighting.
+- Modern 3D look with realistic materials and lighting, shown as 2D sprites pre-rendered from 3D models.
 - Futuristic military aircraft with original designs.
 - Detailed mechanical structures, engines, weapons, and effects.
 - Fixed side-view gameplay camera.

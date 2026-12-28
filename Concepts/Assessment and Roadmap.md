@@ -6,6 +6,7 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 - Name: Aero Rampage (working name).
 - Technology: C# and MonoGame 3.8.5. PoC runs on .NET 10 with DesktopGL.
 - Microsoft Store route: GDK game (needs a Windows DirectX 12 build later).
+- Visuals: 2D gameplay with sprites pre-rendered from 3D models (no real-time 3D).
 - Follow `Specification/General Development Rules.md` for every change.
 
 ## Current state
@@ -27,7 +28,7 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 ## Technology fit
 MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
 
-Proposed: **2D gameplay with sprites pre-rendered from 3D models**. It keeps the 3D look and stays light.
+Decided: **2D gameplay with sprites pre-rendered from 3D models**. It keeps the 3D look and stays light.
 
 ## Proposed architecture
     AeroRampage.Core      gameplay, data, drawing (no platform code)
