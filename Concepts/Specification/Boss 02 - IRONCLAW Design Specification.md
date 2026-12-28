@@ -2,7 +2,6 @@
 
 > **Status:** Concept and future implementation planning only. Do not implement until explicitly requested.
 >
-> **Naming note:** The earlier campaign outline used **IRONCLAD** for Stage 2. This concept art introduces **IRONCLAW**; use IRONCLAW as the proposed updated name, and reconcile the earlier campaign document when the name is finalized.
 
 ## 1. Boss Overview
 

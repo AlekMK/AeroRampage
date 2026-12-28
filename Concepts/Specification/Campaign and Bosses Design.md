@@ -71,7 +71,7 @@ Each stage has its own visual theme, enemy pool, difficulty profile, and predefi
 - Stage 1 teaches basic flight and combat without tunnel-assist equipment.
 - Stage 2 introduces narrow tunnel navigation in Industrial Megacity.
 - Stages 3–5 expand tunnel navigation through underwater facilities, orbital structures, and alien megastructures.
-- The optional **Tunnel Safety Skis** equipment is specified separately in `08_Aero_Rampage_Tunnel_Safety_Skis.md`.
+- The optional **Tunnel Safety Skis** equipment is specified separately in `Feature - Aero Rampage Tunnel Safety Skis.md`.
 - Tunnel routes remain flyable without skis, though they are more difficult and carry greater collision risk.
 - Do not implement tunnel navigation equipment until explicitly requested.
 

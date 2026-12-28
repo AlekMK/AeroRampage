@@ -34,7 +34,7 @@ ABYSS is an enormous autonomous underwater fortress, unlike LEVIATHAN's airborne
 
 - Set the encounter in a flooded defense installation with reinforced pipelines, pressure gates, turbines, and submerged platforms.
 - Include clearly telegraphed water-current zones that push aircraft in predictable directions.
-- Skis protect against collision with the compatible pipe surface only while engaged within configurable curvature limits; they do not prevent torpedo, mine, drone, or environmental damage.
+- Skis protect only against shallow glancing contact with tunnel ceilings and floors, within configurable limits; they do not prevent torpedo, mine, drone, or environmental damage.
 - Include alternative navigable space and recovery routes to avoid trapping players.
 - Keep underwater movement readable and responsive; any drag or current effects should be configurable rather than assumed to require realistic water physics.
 - Ensure Falcon, Viper, and Titan can complete all mandatory paths.

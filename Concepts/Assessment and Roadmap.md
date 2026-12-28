@@ -1,0 +1,67 @@
+# Aero Rampage: Assessment and Roadmap
+
+Status: written at the end of the proof of concept (PoC). Items marked "proposed" are not yet agreed.
+
+## Decisions so far
+- Name: Aero Rampage (working name).
+- Technology: C# and MonoGame 3.8.5. PoC runs on .NET 10 with DesktopGL.
+- Microsoft Store route: GDK game (needs a Windows DirectX 12 build later).
+- Follow `Specification/General Development Rules.md` for every change.
+
+## Current state
+- One project, about 500 lines: movement, shooting, enemy waves, health, restart, one boss.
+- Reusable: action-style input (`PlayerInput`), virtual-resolution scaling, frame-rate-independent movement, `Starfield`.
+- Throwaway: rectangle art, `PixelText`, the current `Boss`.
+
+## Risks and missing foundations
+1. Everything is in one project; gameplay is not separated from the platform.
+2. `AeroRampageGame` holds player, weapon, collision, rules and drawing.
+3. Input reads player one only; player state is not an object. This blocks co-op.
+4. Values are constants in code, not data.
+5. `Random.Shared` cannot reproduce encounters from a seed.
+6. No tests and no automated build.
+7. Bullets and boss volleys are not pooled.
+8. 480x270 is too small for the detail in the concept art, and phones are wider than 16:9.
+9. No sprites, audio, menus, saving or touch input.
+
+## Technology fit
+MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
+
+Proposed: **2D gameplay with sprites pre-rendered from 3D models**. It keeps the 3D look and stays light.
+
+## Proposed architecture
+    AeroRampage.Core      gameplay, data, drawing (no platform code)
+    AeroRampage.Desktop   Windows entry point and input
+    AeroRampage.Tests     rules that need no window
+    (later)               Android, iOS and GDK (DirectX 12) entry points
+
+Folders in Core are added when first needed: Input, Players, Weapons, Enemies, Bosses, Stages. No entity-component framework or other new runtime dependencies.
+
+## Roadmap (each step is testable)
+| # | Step | Done when |
+|---|---|---|
+| 1 | Automated build on GitHub | A push shows a pass or fail result |
+| 2 | Split into Core and Desktop | Game plays exactly as before |
+| 3 | Player object with its own input and state | Plays as before |
+| 4 | Falcon stats and weapon from data, first tests | Changing data changes the game; tests pass |
+| 5 | 1920x1080 virtual space and a Falcon sprite | Looks sharp at several window sizes |
+| 6 | Pooled projectiles, weapon levels 1-3 | Pickups upgrade; restart resets to 1 |
+| 7 | Seeded wave spawner | Same seed gives the same waves |
+| 8 | LEVIATHAN phase 1 with two destructible turrets | Destroyed turrets stop firing |
+| 9 | Android build with touch | Playable on a real phone |
+| 10+ | Shield and missiles, phases 2-3, Viper and Titan, stage saving, audio, publishing | Planned one at a time |
+
+## Smallest vertical slice (steps 1-8)
+A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat LEVIATHAN phase 1. Excluded: missiles, shield, aircraft selection, saving, drones, tunnels, co-op.
+
+## Assumptions (proposed)
+- Primary weapon fires while the button is held; on touch it fires automatically.
+- Gameplay space is 16:9, with extra background on wider screens.
+- Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
+- iOS waits until a Mac or cloud build is available.
+
+## Open points in the specifications
+- **Skis:** the text says they are a pickup; the art says they deploy on entering a tunnel.
+- **ABYSS:** the art has a Defense Turret that the component table lacks.
+- **IRONCLAW:** the campaign file describes a Steel Crusher attack and industrial structures; the boss file describes a mining machine with drills.
+- **Side view:** IRONCLAW and ABYSS art is mostly front-facing. Both drills or turbines will not show from a pure side view.

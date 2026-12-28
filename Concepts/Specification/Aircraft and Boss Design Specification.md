@@ -1,4 +1,4 @@
-# Plane Shooter: Aircraft & Boss Design Specification
+# Aero Rampage: Aircraft & Boss Design Specification
 
 ## 1. Visual Direction
 
