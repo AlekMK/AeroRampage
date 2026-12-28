@@ -17,6 +17,7 @@ public class AeroRampageGame : Game
     private readonly GraphicsDeviceManager _graphics;
     private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
     private readonly Player _player = new(
+        AircraftDefinition.LoadFalcon(),
         new KeyboardGamePadInput(PlayerIndex.One, useKeyboard: true),
         VirtualWidth, VirtualHeight);
     private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);

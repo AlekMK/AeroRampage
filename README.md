@@ -12,4 +12,5 @@ Move with arrows, WASD or the left stick. Space (or A) fires. Enter (or Start) r
 
 - `AeroRampage.Core`: the game, shared by all platforms
 - `AeroRampage.Desktop`: desktop entry point
+- `AeroRampage.Tests`: automated tests (`dotnet test`)
 - `Concepts`: specifications, art and roadmap

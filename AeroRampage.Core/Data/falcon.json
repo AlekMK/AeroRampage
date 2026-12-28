@@ -1,0 +1,12 @@
+{
+  "name": "Falcon",
+  "speed": 180,
+  "maxHealth": 3,
+  "safeSeconds": 1.5,
+  "weapon": {
+    "bulletSpeed": 420,
+    "fireInterval": 0.15,
+    "bulletWidth": 8,
+    "bulletHeight": 2
+  }
+}

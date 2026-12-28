@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="AeroRampage.Core/AeroRampage.Core.csproj" />
   <Project Path="AeroRampage.Desktop/AeroRampage.Desktop.csproj" />
+  <Project Path="AeroRampage.Tests/AeroRampage.Tests.csproj" />
 </Solution>
