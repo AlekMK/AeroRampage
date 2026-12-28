@@ -34,7 +34,6 @@ ABYSS is an enormous autonomous underwater fortress, unlike LEVIATHAN's airborne
 
 - Set the encounter in a flooded defense installation with reinforced pipelines, pressure gates, turbines, and submerged platforms.
 - Include clearly telegraphed water-current zones that push aircraft in predictable directions.
-- Allow compatible **Tunnel Skis** pipe routes to provide guided movement through selected curved conduits.
 - Skis protect against collision with the compatible pipe surface only while engaged within configurable curvature limits; they do not prevent torpedo, mine, drone, or environmental damage.
 - Include alternative navigable space and recovery routes to avoid trapping players.
 - Keep underwater movement readable and responsive; any drag or current effects should be configurable rather than assumed to require realistic water physics.
@@ -75,7 +74,6 @@ ABYSS is an enormous autonomous underwater fortress, unlike LEVIATHAN's airborne
 - Drone hangars deploy small underwater hunter drones.
 - Guided mines and torpedoes create changing but readable paths.
 - Currents intensify in selected zones, with safe corridors remaining available.
-- Tunnel Skis routes may provide tactical repositioning opportunities.
 
 **Attacks:** Hunter Drone Deployment, Minefield Pattern, Coordinated Torpedo Volley.
 
@@ -88,7 +86,7 @@ ABYSS is an enormous autonomous underwater fortress, unlike LEVIATHAN's airborne
 - ABYSS charges its signature attack with a clear warning and a visible escape route.
 - Destroying the exposed core ends the fight.
 
-**Signature attack — Pressure Surge:** A broad, expanding energy-pressure wave that pushes aircraft away and threatens poor positioning. The effect must be telegraphed, dodgeable, and compatible with Tunnel Skis disengagement rules.
+**Signature attack — Pressure Surge:** A broad, expanding energy-pressure wave that pushes aircraft away and threatens poor positioning. The effect must be telegraphed, dodgeable.
 
 ## 6. Tactical Formation Drone Integration
 
@@ -124,8 +122,7 @@ ABYSS is an enormous autonomous underwater fortress, unlike LEVIATHAN's airborne
 2. Validate readable underwater currents and safe movement paths.
 3. Add independently destructible torpedo batteries and turbines.
 4. Add drone deployment, mines, and scripted phase transitions.
-5. Integrate optional Tunnel Skis pipe routes and Tactical Formation Drones.
-6. Add the Pressure Core, Pressure Surge, visual effects, audio, and balancing.
+5. Add the Pressure Core, Pressure Surge, visual effects, audio, and balancing.
 
 **Do not implement ABYSS until explicitly requested.**
 

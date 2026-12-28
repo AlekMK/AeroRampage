@@ -9,7 +9,7 @@
 | 1. Mountain Skies | Mountains, clouds, military installations | **LEVIATHAN** | No |
 | 2. Industrial Megacity | Futuristic city, factories, industrial tunnels | **IRONCLAW** | Introduce tunnel navigation |
 | 3. Ocean Fortress | Ocean, offshore platforms, underwater facilities | **ABYSS** | Underwater tunnels |
-| 4. Orbital Frontier | Space stations, orbital structures, asteroid fields | **SENTINEL** | Station tunnels |
+| 4. Orbital Frontier | Space stations, orbital structures, asteroid fields | **SENTINEL** | Station tunnels (optional) |
 | 5. Enemy Homeworld | Alien megastructures, hostile terrain, energy facilities | **OVERLORD** | Advanced tunnel sections |
 
 Each stage has its own visual theme, enemy pool, difficulty profile, and predefined boss. Campaign stages can use hybrid procedural encounters while preserving scripted events and boss mechanics.

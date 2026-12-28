@@ -108,18 +108,7 @@ The boss fight takes place in a large industrial mining facility beneath Stage 2
 
 ## 6. Integration With Tunnel Skis
 
-Tunnel Skis, introduced in Stage 2, should have a meaningful role during the IRONCLAW encounter.
-
-- Provide compatible pipe routes through or around parts of the arena.
-- Let properly attached aircraft follow manageable pipe curves without colliding with those pipe surfaces.
-- Allow pipe routes to help avoid drill machinery or reach favorable firing positions.
-- Keep attachment range, maximum supported bend angle/curvature, and safe disengagement configurable.
-- Sharp bends beyond supported limits must not grant automatic collision immunity.
-- Other hazards, projectiles, and enemies remain dangerous while attached.
-- Clearly telegraph transitions, obstacles, and areas where the skis cannot protect the aircraft.
-- Ensure Falcon, Viper, and Titan can complete the encounter.
-- Provide the Tunnel Skis upgrade before any mandatory pipe section.
-- Generated or selected pipe segments must preserve a fair, traversable route.
+Analyze if Tunnel Skis, introduced in Stage 2, could have a meaningful role during the IRONCLAW encounter. It is perfectly fine for boss fight to not use Tunnel Skis.
 
 **Design recommendation:** Introduce the mechanic in safe Stage 2 sections before combining it with boss attacks. The boss should test a skill the player has already learned.
 
