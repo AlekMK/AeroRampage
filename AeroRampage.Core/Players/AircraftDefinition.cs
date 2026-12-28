@@ -36,11 +36,24 @@ public sealed record AircraftDefinition(
             aircraft.Sprite is null || aircraft.Sprite.Width <= 0 || aircraft.Sprite.Height <= 0 ||
             aircraft.Hitbox is null || aircraft.Hitbox.Width <= 0 || aircraft.Hitbox.Height <= 0 ||
             aircraft.Muzzle is null || aircraft.Weapon is null ||
-            aircraft.Weapon.BulletSpeed <= 0 || aircraft.Weapon.FireInterval <= 0 ||
-            aircraft.Weapon.BulletWidth <= 0 || aircraft.Weapon.BulletHeight <= 0)
+            aircraft.Weapon.BulletSpeed <= 0 ||
+            aircraft.Weapon.BulletWidth <= 0 || aircraft.Weapon.BulletHeight <= 0 ||
+            !HasValidLevels(aircraft.Weapon))
             throw new InvalidDataException($"Aircraft '{aircraft.Name}' has missing or invalid values.");
 
         return aircraft;
+    }
+
+    private static bool HasValidLevels(WeaponDefinition weapon)
+    {
+        if (weapon.Levels is not { Length: WeaponDefinition.LevelCount }) return false;
+
+        foreach (var level in weapon.Levels)
+            if (level is null || level.FireInterval <= 0 || level.Damage <= 0 ||
+                level.Shots is not { Length: > 0 })
+                return false;
+
+        return true;
     }
 }
 
@@ -51,9 +64,17 @@ public sealed record Point2(int X, int Y);
 
 public sealed record WeaponDefinition(
     float BulletSpeed,
-    float FireInterval,
     int BulletWidth,
-    int BulletHeight);
+    int BulletHeight,
+    WeaponLevel[] Levels)
+{
+    public const int LevelCount = 3;
+}
+
+public sealed record WeaponLevel(float FireInterval, int Damage, Shot[] Shots);
+
+/// <summary>One bullet of a volley. Angle is in degrees; positive points down.</summary>
+public sealed record Shot(float OffsetY, float Angle);
 
 // Generated serializer code: works with the trimming and AOT used on mobile.
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

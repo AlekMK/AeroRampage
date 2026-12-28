@@ -10,7 +10,7 @@ public class Boss
 {
     private const int Width = 56;
     private const int Height = 64;
-    private const int MaxHealth = 40;          // bullets needed to destroy it
+    private const int MaxHealth = 80;          // damage needed to destroy it
     private const float EntrySpeed = 60f;
     private const float ShotSpeed = 140f;
     private const float ShotInterval = 1.1f;
@@ -76,11 +76,11 @@ public class Boss
     }
 
     /// <summary>Returns true if the bullet hit the boss.</summary>
-    public bool TryHit(Rectangle bullet)
+    public bool TryHit(Rectangle bullet, int damage)
     {
         if (IsDestroyed || !Bounds.Intersects(bullet)) return false;
 
-        _health--;
+        _health = Math.Max(0, _health - damage);
         return true;
     }
 

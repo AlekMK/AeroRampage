@@ -1,5 +1,6 @@
-using System.Collections.Generic;
+using System;
 using AeroRampage.Input;
+using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -8,11 +9,13 @@ namespace AeroRampage.Players;
 /// <summary>One player's ship, shots, health and score.</summary>
 public class Player
 {
+    private const int MaxBullets = 128;
+
     private readonly AircraftDefinition _aircraft;
     private readonly IPlayerInput _input;
     private readonly int _screenWidth;
     private readonly int _screenHeight;
-    private readonly List<Vector2> _bullets = new();
+    private readonly BulletPool _bullets;
     private Vector2 _position;
     private float _fireCooldown;
     private float _safeLeft; // seconds of blinking and safety left
@@ -21,6 +24,8 @@ public class Player
     {
         _aircraft = aircraft;
         _input = input;
+        _bullets = new BulletPool(
+            MaxBullets, aircraft.Weapon.BulletWidth, aircraft.Weapon.BulletHeight);
         _screenWidth = screenWidth;
         _screenHeight = screenHeight;
         Reset();
@@ -28,6 +33,7 @@ public class Player
 
     public int Health { get; private set; }
     public int Score { get; private set; }
+    public int WeaponLevel { get; private set; }
     public bool IsAlive => Health > 0;
     public bool IsSafe => _safeLeft > 0;
     public Vector2 Center => Bounds.Center.ToVector2();
@@ -41,6 +47,7 @@ public class Player
     {
         Health = _aircraft.MaxHealth;
         Score = 0;
+        WeaponLevel = 1;
         _position = new Vector2(40, (_screenHeight - _aircraft.Sprite.Height) / 2f);
         _fireCooldown = 0;
         _safeLeft = 0;
@@ -55,34 +62,18 @@ public class Player
         _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - _aircraft.Sprite.Width);
         _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - _aircraft.Sprite.Height);
 
-        // Walk backwards so removing a bullet doesn't skip the next one.
-        for (var i = _bullets.Count - 1; i >= 0; i--)
-        {
-            var bullet = _bullets[i];
-            bullet.X += _aircraft.Weapon.BulletSpeed * seconds;
-            if (bullet.X > _screenWidth) _bullets.RemoveAt(i);
-            else _bullets[i] = bullet;
-        }
+        _bullets.Update(seconds, _screenWidth, _screenHeight);
 
         _fireCooldown -= seconds;
         if (_input.Fire() && _fireCooldown <= 0)
-        {
-            _bullets.Add(_position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y));
-            _fireCooldown = _aircraft.Weapon.FireInterval;
-        }
+            FireVolley();
     }
 
-    /// <summary>Removes every bullet the callback reports as having hit something.</summary>
-    public void ResolveHits(System.Func<Rectangle, bool> hits)
-    {
-        for (var i = _bullets.Count - 1; i >= 0; i--)
-        {
-            var area = new Rectangle(
-                (int)_bullets[i].X, (int)_bullets[i].Y,
-                _aircraft.Weapon.BulletWidth, _aircraft.Weapon.BulletHeight);
-            if (hits(area)) _bullets.RemoveAt(i);
-        }
-    }
+    /// <summary>Removes every bullet the callback (area, damage) reports as a hit.</summary>
+    public void ResolveHits(Func<Rectangle, int, bool> hits) => _bullets.ResolveHits(hits);
+
+    public void UpgradeWeapon() =>
+        WeaponLevel = Math.Min(WeaponLevel + 1, WeaponDefinition.LevelCount);
 
     public void AddScore(int points) => Score += points;
 
@@ -92,14 +83,8 @@ public class Player
         _safeLeft = _aircraft.SafeSeconds;
     }
 
-    public void DrawBullets(SpriteBatch spriteBatch, Texture2D pixel)
-    {
-        foreach (var bullet in _bullets)
-            spriteBatch.Draw(pixel,
-                new Rectangle((int)bullet.X, (int)bullet.Y,
-                    _aircraft.Weapon.BulletWidth, _aircraft.Weapon.BulletHeight),
-                Color.Yellow);
-    }
+    public void DrawBullets(SpriteBatch spriteBatch, Texture2D pixel) =>
+        _bullets.Draw(spriteBatch, pixel);
 
     public void DrawShip(SpriteBatch spriteBatch, Texture2D sprite)
     {
@@ -109,5 +94,21 @@ public class Player
         var scale = _aircraft.Sprite.Width / (float)sprite.Width;
         spriteBatch.Draw(sprite, _position, null, Color.White, 0f, Vector2.Zero,
             scale, SpriteEffects.None, 0f);
+    }
+
+    private void FireVolley()
+    {
+        var level = _aircraft.Weapon.Levels[WeaponLevel - 1];
+        var muzzle = _position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y);
+
+        foreach (var shot in level.Shots)
+        {
+            var radians = MathHelper.ToRadians(shot.Angle);
+            var velocity = new Vector2(MathF.Cos(radians), MathF.Sin(radians)) *
+                           _aircraft.Weapon.BulletSpeed;
+            _bullets.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, level.Damage);
+        }
+
+        _fireCooldown = level.FireInterval;
     }
 }

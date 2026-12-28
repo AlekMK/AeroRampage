@@ -24,7 +24,7 @@ public class PlayerTests
     private static int CountBullets(Player player)
     {
         var count = 0;
-        player.ResolveHits(_ => { count++; return false; });
+        player.ResolveHits((_, _) => { count++; return false; });
         return count;
     }
 
@@ -60,7 +60,31 @@ public class PlayerTests
         player.Update(0.01f);
         player.Update(0.01f);
 
-        Assert.Equal(1, CountBullets(player));
+        Assert.Equal(2, CountBullets(player)); // one volley of the dual cannons
+    }
+
+    [Fact]
+    public void Level_three_fires_four_bullets_and_is_the_maximum()
+    {
+        var player = CreatePlayer();
+        for (var i = 0; i < 5; i++) player.UpgradeWeapon();
+        _input.Firing = true;
+
+        player.Update(0.01f);
+
+        Assert.Equal(3, player.WeaponLevel);
+        Assert.Equal(4, CountBullets(player));
+    }
+
+    [Fact]
+    public void Reset_returns_the_weapon_to_level_one()
+    {
+        var player = CreatePlayer();
+        player.UpgradeWeapon();
+
+        player.Reset();
+
+        Assert.Equal(1, player.WeaponLevel);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 4. Falcon values are data; enemy and boss values are still constants.
 5. `Random.Shared` cannot reproduce encounters from a seed.
 6. Only the player and aircraft data have tests.
-7. Bullets and boss volleys are not pooled.
+7. Player bullets are pooled; boss volleys are not yet.
 8. Rendering is 1920x1080 (logic stays in 480x270 units); phones are wider than 16:9.
 9. Only the Falcon has a sprite; no audio, menus, saving or touch input.
 
@@ -46,7 +46,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 3 | Player object with its own input and state (done) | Plays as before |
 | 4 | Falcon stats and weapon from data, first tests (done) | Changing data changes the game; tests pass |
 | 5 | 1920x1080 rendering and a Falcon sprite (done) | Looks sharp at several window sizes |
-| 6 | Pooled projectiles, weapon levels 1-3 | Pickups upgrade; restart resets to 1 |
+| 6 | Pooled projectiles, weapon levels 1-3 (done) | Pickups upgrade; restart resets to 1 |
 | 7 | Seeded wave spawner | Same seed gives the same waves |
 | 8 | LEVIATHAN phase 1 with two destructible turrets | Destroyed turrets stop firing |
 | 9 | Android build with touch | Playable on a real phone |

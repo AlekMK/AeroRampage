@@ -55,11 +55,15 @@ public class EnemyWaves
     }
 
     /// <summary>Destroys the first enemy touching the area. Returns true if one was hit.</summary>
-    public bool TryHit(Rectangle area)
+    public bool TryHit(Rectangle area) => TryHit(area, out _);
+
+    public bool TryHit(Rectangle area, out Vector2 position)
     {
+        position = default;
         var index = _enemies.FindIndex(e => e.Bounds.Intersects(area));
         if (index < 0) return false;
 
+        position = _enemies[index].Bounds.Location.ToVector2();
         _enemies.RemoveAt(index);
         return true;
     }

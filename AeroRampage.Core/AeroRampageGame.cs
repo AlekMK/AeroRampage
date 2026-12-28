@@ -1,6 +1,7 @@
 using System;
 using AeroRampage.Input;
 using AeroRampage.Players;
+using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -24,6 +25,8 @@ public class AeroRampageGame : Game
         VirtualWidth, VirtualHeight);
     private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
     private Boss? _boss;
+    private readonly UpgradePickups _pickups = new();
+    private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private int _nextBossAt = BossEvery;
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
@@ -39,6 +42,7 @@ public class AeroRampageGame : Game
         };
         Window.AllowUserResizing = true;
         Window.Title = "Aero Rampage";
+        _hitByBullet = HitByBullet;
     }
 
     protected override void LoadContent()
@@ -81,6 +85,7 @@ public class AeroRampageGame : Game
         // No new waves during a boss fight.
         _enemies.Update(seconds, spawning: _boss is null);
         _boss?.Update(seconds, _player.Center);
+        _pickups.Update(seconds);
         CheckCollisions();
 
         base.Update(gameTime);
@@ -88,7 +93,8 @@ public class AeroRampageGame : Game
 
     private void CheckCollisions()
     {
-        _player.ResolveHits(HitByBullet);
+        _player.ResolveHits(_hitByBullet);
+        if (_pickups.TryCollect(_player.Bounds)) _player.UpgradeWeapon();
 
         if (_boss is { IsDestroyed: true })
         {
@@ -104,10 +110,12 @@ public class AeroRampageGame : Game
             _player.TakeHit();
     }
 
-    private bool HitByBullet(Rectangle bullet)
+    private bool HitByBullet(Rectangle bullet, int damage)
     {
-        if (!_enemies.TryHit(bullet)) return _boss?.TryHit(bullet) ?? false;
+        if (!_enemies.TryHit(bullet, out var position))
+            return _boss?.TryHit(bullet, damage) ?? false;
 
+        _pickups.EnemyDestroyed(position);
         AddScore(100);
         return true;
     }
@@ -121,6 +129,7 @@ public class AeroRampageGame : Game
     private void Restart()
     {
         _player.Reset();
+        _pickups.Reset();
         _boss = null;
         _nextBossAt = BossEvery;
         _enemies = new EnemyWaves(VirtualWidth, VirtualHeight);
@@ -138,6 +147,7 @@ public class AeroRampageGame : Game
         _player.DrawBullets(_spriteBatch, _pixel);
 
         _enemies.Draw(_spriteBatch, _pixel);
+        _pickups.Draw(_spriteBatch, _pixel);
         _boss?.Draw(_spriteBatch, _pixel);
 
         _player.DrawShip(_spriteBatch, _falcon);
@@ -145,6 +155,10 @@ public class AeroRampageGame : Game
         // Health: one green block per remaining hit.
         for (var i = 0; i < _player.Health; i++)
             _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 8, 10, 6), Color.LimeGreen);
+
+        // Weapon level: one gold bar per level.
+        for (var i = 0; i < _player.WeaponLevel; i++)
+            _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 18, 10, 3), Color.Gold);
 
         if (!_player.IsAlive)
             PixelText.DrawGameOver(_spriteBatch, _pixel, VirtualWidth, VirtualHeight);
