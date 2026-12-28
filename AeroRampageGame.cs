@@ -17,6 +17,8 @@ public class AeroRampageGame : Game
     private const float FireInterval = 0.15f; // seconds between shots
 
     private const int MaxHealth = 3;
+    private const int BossEvery = 2000;   // points to earn before a boss appears
+    private const int BossBonus = 1000;
     private const float SafeTime = 1.5f; // no damage for this long after a crash
 
     private readonly GraphicsDeviceManager _graphics;
@@ -25,6 +27,8 @@ public class AeroRampageGame : Game
     private float _fireCooldown;
     private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
     private int _score;
+    private Boss? _boss;
+    private int _nextBossAt = BossEvery;
     private int _health = MaxHealth;
     private float _hitFlash; // seconds left of the "you were hit" blink
     private SpriteBatch _spriteBatch = null!;
@@ -72,7 +76,12 @@ public class AeroRampageGame : Game
         _ship.Y = MathHelper.Clamp(_ship.Y, 0, VirtualHeight - ShipHeight);
 
         UpdateShooting(seconds);
-        _enemies.Update(seconds);
+        if (_boss is null && _score >= _nextBossAt)
+            _boss = new Boss(VirtualWidth, VirtualHeight);
+
+        // No new waves during a boss fight.
+        _enemies.Update(seconds, spawning: _boss is null);
+        _boss?.Update(seconds, _ship + new Vector2(ShipWidth / 2f, ShipHeight / 2f));
         CheckCollisions(seconds);
 
         base.Update(gameTime);
@@ -102,27 +111,45 @@ public class AeroRampageGame : Game
         for (var i = _bullets.Count - 1; i >= 0; i--)
         {
             var bullet = new Rectangle((int)_bullets[i].X, (int)_bullets[i].Y, 8, 2);
-            if (!_enemies.TryHit(bullet)) continue;
+            if (_enemies.TryHit(bullet))
+                AddScore(100);
+            else if (_boss is null || !_boss.TryHit(bullet))
+                continue;
 
             _bullets.RemoveAt(i);
-            _score += 100;
-            Window.Title = $"Aero Rampage - Score {_score}";
+        }
+
+        if (_boss is { IsDestroyed: true })
+        {
+            _boss = null;
+            AddScore(BossBonus);
+            _nextBossAt = _score + BossEvery;
         }
 
         // The ship is safe while it blinks after a crash.
         _hitFlash -= seconds;
-        if (_hitFlash <= 0 &&
-            _enemies.TryHit(new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight)))
+        if (_hitFlash > 0) return;
+
+        var ship = new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight);
+        if (_enemies.TryHit(ship) || (_boss?.Hurts(ship) ?? false))
         {
             _health--;
             _hitFlash = SafeTime;
         }
     }
 
+    private void AddScore(int points)
+    {
+        _score += points;
+        Window.Title = $"Aero Rampage - Score {_score}";
+    }
+
     private void Restart()
     {
         _health = MaxHealth;
         _score = 0;
+        _boss = null;
+        _nextBossAt = BossEvery;
         _hitFlash = 0;
         _fireCooldown = 0;
         _bullets.Clear();
@@ -141,6 +168,7 @@ public class AeroRampageGame : Game
             _spriteBatch.Draw(_pixel, new Rectangle((int)bullet.X, (int)bullet.Y, 8, 2), Color.Yellow);
 
         _enemies.Draw(_spriteBatch, _pixel);
+        _boss?.Draw(_spriteBatch, _pixel);
 
         var x = (int)_ship.X;
         var y = (int)_ship.Y;

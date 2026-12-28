@@ -36,10 +36,10 @@ public class EnemyWaves
         _height = height;
     }
 
-    public void Update(float seconds)
+    public void Update(float seconds, bool spawning = true)
     {
         _nextWave -= seconds;
-        if (_nextWave <= 0)
+        if (spawning && _nextWave <= 0)
         {
             SpawnWave();
             _nextWave = WaveInterval;
