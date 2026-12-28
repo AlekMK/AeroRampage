@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>AeroRampage</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile-time only: each platform project brings its own MonoGame package. -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.5.*" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

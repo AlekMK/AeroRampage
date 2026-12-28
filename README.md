@@ -4,6 +4,12 @@ Side-scrolling shoot 'em up built with MonoGame. Currently a proof of concept.
 
 Requires the .NET 10 SDK.
 
-    dotnet run
+    dotnet run --project AeroRampage.Desktop
 
 Move with arrows, WASD or the left stick. Space (or A) fires. Enter (or Start) restarts after game over. Esc quits.
+
+## Layout
+
+- `AeroRampage.Core`: the game, shared by all platforms
+- `AeroRampage.Desktop`: desktop entry point
+- `Concepts`: specifications, art and roadmap
