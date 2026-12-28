@@ -15,9 +15,9 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 - Throwaway: rectangle art, `PixelText`, the current `Boss`.
 
 ## Risks and missing foundations
-1. Gameplay and platform entry point are now separate projects; input still lives in Core.
+1. Gameplay and platform entry point are now separate projects.
 2. `AeroRampageGame` holds player, weapon, collision, rules and drawing.
-3. Input reads player one only; player state is not an object. This blocks co-op.
+3. Player state and input are now per player; co-op itself is not built.
 4. Values are constants in code, not data.
 5. `Random.Shared` cannot reproduce encounters from a seed.
 6. No tests yet.
@@ -43,7 +43,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 |---|---|---|
 | 1 | Automated build on GitHub (done) | A push shows a pass or fail result |
 | 2 | Split into Core and Desktop (done) | Game plays exactly as before |
-| 3 | Player object with its own input and state | Plays as before |
+| 3 | Player object with its own input and state (done) | Plays as before |
 | 4 | Falcon stats and weapon from data, first tests | Changing data changes the game; tests pass |
 | 5 | 1920x1080 virtual space and a Falcon sprite | Looks sharp at several window sizes |
 | 6 | Pooled projectiles, weapon levels 1-3 | Pickups upgrade; restart resets to 1 |

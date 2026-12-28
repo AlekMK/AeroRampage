@@ -1,5 +1,6 @@
 using System;
-using System.Collections.Generic;
+using AeroRampage.Input;
+using AeroRampage.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -10,31 +11,20 @@ public class AeroRampageGame : Game
     // The game always draws at this size; the result is scaled to the window.
     private const int VirtualWidth = 480;
     private const int VirtualHeight = 270;
-    private const int ShipWidth = 24;
-    private const int ShipHeight = 12;
-    private const float ShipSpeed = 180f; // virtual pixels per second
-    private const float BulletSpeed = 420f;
-    private const float FireInterval = 0.15f; // seconds between shots
-
-    private const int MaxHealth = 3;
     private const int BossEvery = 2000;   // points to earn before a boss appears
     private const int BossBonus = 1000;
-    private const float SafeTime = 1.5f; // no damage for this long after a crash
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
-    private readonly List<Vector2> _bullets = new();
-    private float _fireCooldown;
+    private readonly Player _player = new(
+        new KeyboardGamePadInput(PlayerIndex.One, useKeyboard: true),
+        VirtualWidth, VirtualHeight);
     private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
-    private int _score;
     private Boss? _boss;
     private int _nextBossAt = BossEvery;
-    private int _health = MaxHealth;
-    private float _hitFlash; // seconds left of the "you were hit" blink
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
-    private Vector2 _ship = new(40, (VirtualHeight - ShipHeight) / 2f);
 
     public AeroRampageGame()
     {
@@ -58,103 +48,69 @@ public class AeroRampageGame : Game
 
     protected override void Update(GameTime gameTime)
     {
-        if (PlayerInput.Quit()) Exit();
+        if (GameCommands.Quit()) Exit();
 
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         _stars.Update(seconds);
 
         // Game over: the action freezes until the player restarts.
-        if (_health <= 0)
+        if (!_player.IsAlive)
         {
-            if (PlayerInput.Restart()) Restart();
+            if (GameCommands.Restart()) Restart();
             base.Update(gameTime);
             return;
         }
 
-        _ship += PlayerInput.Move() * ShipSpeed * seconds;
-        _ship.X = MathHelper.Clamp(_ship.X, 0, VirtualWidth - ShipWidth);
-        _ship.Y = MathHelper.Clamp(_ship.Y, 0, VirtualHeight - ShipHeight);
-
-        UpdateShooting(seconds);
-        if (_boss is null && _score >= _nextBossAt)
+        _player.Update(seconds);
+        if (_boss is null && _player.Score >= _nextBossAt)
             _boss = new Boss(VirtualWidth, VirtualHeight);
 
         // No new waves during a boss fight.
         _enemies.Update(seconds, spawning: _boss is null);
-        _boss?.Update(seconds, _ship + new Vector2(ShipWidth / 2f, ShipHeight / 2f));
-        CheckCollisions(seconds);
+        _boss?.Update(seconds, _player.Center);
+        CheckCollisions();
 
         base.Update(gameTime);
     }
 
-    private void UpdateShooting(float seconds)
+    private void CheckCollisions()
     {
-        // Walk backwards so removing a bullet doesn't skip the next one.
-        for (var i = _bullets.Count - 1; i >= 0; i--)
-        {
-            var bullet = _bullets[i];
-            bullet.X += BulletSpeed * seconds;
-            if (bullet.X > VirtualWidth) _bullets.RemoveAt(i);
-            else _bullets[i] = bullet;
-        }
-
-        _fireCooldown -= seconds;
-        if (PlayerInput.Fire() && _fireCooldown <= 0)
-        {
-            _bullets.Add(_ship + new Vector2(ShipWidth, ShipHeight / 2 - 1));
-            _fireCooldown = FireInterval;
-        }
-    }
-
-    private void CheckCollisions(float seconds)
-    {
-        for (var i = _bullets.Count - 1; i >= 0; i--)
-        {
-            var bullet = new Rectangle((int)_bullets[i].X, (int)_bullets[i].Y, 8, 2);
-            if (_enemies.TryHit(bullet))
-                AddScore(100);
-            else if (_boss is null || !_boss.TryHit(bullet))
-                continue;
-
-            _bullets.RemoveAt(i);
-        }
+        _player.ResolveHits(HitByBullet);
 
         if (_boss is { IsDestroyed: true })
         {
             _boss = null;
             AddScore(BossBonus);
-            _nextBossAt = _score + BossEvery;
+            _nextBossAt = _player.Score + BossEvery;
         }
 
         // The ship is safe while it blinks after a crash.
-        _hitFlash -= seconds;
-        if (_hitFlash > 0) return;
+        if (_player.IsSafe) return;
 
-        var ship = new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight);
-        if (_enemies.TryHit(ship) || (_boss?.Hurts(ship) ?? false))
-        {
-            _health--;
-            _hitFlash = SafeTime;
-        }
+        if (_enemies.TryHit(_player.Bounds) || (_boss?.Hurts(_player.Bounds) ?? false))
+            _player.TakeHit();
+    }
+
+    private bool HitByBullet(Rectangle bullet)
+    {
+        if (!_enemies.TryHit(bullet)) return _boss?.TryHit(bullet) ?? false;
+
+        AddScore(100);
+        return true;
     }
 
     private void AddScore(int points)
     {
-        _score += points;
-        Window.Title = $"Aero Rampage - Score {_score}";
+        _player.AddScore(points);
+        Window.Title = $"Aero Rampage - Score {_player.Score}";
     }
 
     private void Restart()
     {
-        _health = MaxHealth;
-        _score = 0;
+        _player.Reset();
         _boss = null;
         _nextBossAt = BossEvery;
-        _hitFlash = 0;
-        _fireCooldown = 0;
-        _bullets.Clear();
         _enemies = new EnemyWaves(VirtualWidth, VirtualHeight);
-        _ship = new Vector2(40, (VirtualHeight - ShipHeight) / 2f);
         Window.Title = "Aero Rampage";
     }
 
@@ -164,27 +120,18 @@ public class AeroRampageGame : Game
         GraphicsDevice.Clear(new Color(12, 16, 40));
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
         _stars.Draw(_spriteBatch, _pixel);
-        foreach (var bullet in _bullets)
-            _spriteBatch.Draw(_pixel, new Rectangle((int)bullet.X, (int)bullet.Y, 8, 2), Color.Yellow);
+        _player.DrawBullets(_spriteBatch, _pixel);
 
         _enemies.Draw(_spriteBatch, _pixel);
         _boss?.Draw(_spriteBatch, _pixel);
 
-        var x = (int)_ship.X;
-        var y = (int)_ship.Y;
-        var blinkOff = _hitFlash > 0 && (int)(_hitFlash * 10) % 2 == 0;
-        if (_health > 0 && !blinkOff)
-        {
-            _spriteBatch.Draw(_pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);
-            _spriteBatch.Draw(_pixel, new Rectangle(x + 4, y, 8, ShipHeight), Color.SteelBlue);
-            _spriteBatch.Draw(_pixel, new Rectangle(x + ShipWidth - 6, y + 5, 6, 2), Color.Orange);
-        }
+        _player.DrawShip(_spriteBatch, _pixel);
 
         // Health: one green block per remaining hit.
-        for (var i = 0; i < _health; i++)
+        for (var i = 0; i < _player.Health; i++)
             _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 8, 10, 6), Color.LimeGreen);
 
-        if (_health <= 0)
+        if (!_player.IsAlive)
             PixelText.DrawGameOver(_spriteBatch, _pixel, VirtualWidth, VirtualHeight);
         _spriteBatch.End();
 
