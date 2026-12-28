@@ -15,7 +15,7 @@
 - Two drones activate a pair-specific synergy.
 - Drones reset when starting or restarting a stage.
 - Falcon, Viper, and Titan can use all drone types.
-- Drone progression is independent of weapon upgrades (Levels 1–3) and Magnetic Skis.
+- Drone progression is independent of weapon upgrades (Levels 1–3) and Tunnel Skis.
 
 **Design principle:** Keep drones autonomous so the player can concentrate on flying and shooting.
 
@@ -161,4 +161,4 @@ Introduce new drones gradually to avoid overwhelming players.
 
 ---
 
-**Feature identity:** Magnetic Skis change how the player navigates; Tactical Formation Drones change how the player fights. The two systems should remain independent and complement one another.
+**Feature identity:** Tunnel Skis change how the player navigates; Tactical Formation Drones change how the player fights. The two systems should remain independent and complement one another.

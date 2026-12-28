@@ -106,9 +106,9 @@ The boss fight takes place in a large industrial mining facility beneath Stage 2
 
 **Gameplay objective:** Use the arena to create a distinctive fight based on positioning, precision movement, environmental hazards, and weak-point targeting.
 
-## 6. Integration With Magnetic Skis
+## 6. Integration With Tunnel Skis
 
-Magnetic Skis, introduced in Stage 2, should have a meaningful role during the IRONCLAW encounter.
+Tunnel Skis, introduced in Stage 2, should have a meaningful role during the IRONCLAW encounter.
 
 - Provide compatible pipe routes through or around parts of the arena.
 - Let properly attached aircraft follow manageable pipe curves without colliding with those pipe surfaces.
@@ -118,7 +118,7 @@ Magnetic Skis, introduced in Stage 2, should have a meaningful role during the I
 - Other hazards, projectiles, and enemies remain dangerous while attached.
 - Clearly telegraph transitions, obstacles, and areas where the skis cannot protect the aircraft.
 - Ensure Falcon, Viper, and Titan can complete the encounter.
-- Provide the Magnetic Skis upgrade before any mandatory pipe section.
+- Provide the Tunnel Skis upgrade before any mandatory pipe section.
 - Generated or selected pipe segments must preserve a fair, traversable route.
 
 **Design recommendation:** Introduce the mechanic in safe Stage 2 sections before combining it with boss attacks. The boss should test a skill the player has already learned.
@@ -136,7 +136,7 @@ Magnetic Skis, introduced in Stage 2, should have a meaningful role during the I
 
 - Reuse the shared boss controller, health, damage, phase, attack, and destructible-component systems planned for LEVIATHAN.
 - Keep drill attacks, rock hazards, drone deployment, laser sweeps, and environmental triggers as configurable behaviors.
-- Separate boss logic from mining arena geometry and Magnetic Skis navigation.
+- Separate boss logic from mining arena geometry and Tunnel Skis navigation.
 - Support independently animated drill arms, shield generators, drone bays, and command core.
 - Use data-driven thresholds, attack timing, cooldowns, damage values, and spawn limits.
 - Reuse pooling for mining drones, debris, projectiles, and effects where appropriate.
@@ -148,7 +148,7 @@ Magnetic Skis, introduced in Stage 2, should have a meaningful role during the I
 This document describes the **intended design**, not completed functionality.
 
 1. Keep IRONCLAW in the campaign and architecture planning documents.
-2. Validate Stage 2's Magnetic Skis navigation independently before using it in a boss encounter.
+2. Validate Stage 2's Tunnel Skis navigation independently before using it in a boss encounter.
 3. When boss implementation is requested, start with a simple placeholder and one attack pattern.
 4. Add destructible components and scripted phase transitions incrementally.
 5. Add drones, environmental hazards, visuals, and final balancing after the core encounter is playable.
