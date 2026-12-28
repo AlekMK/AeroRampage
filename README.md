@@ -6,4 +6,4 @@ Requires the .NET 10 SDK.
 
     dotnet run
 
-Move with arrows, WASD or the left stick. Space (or A) fires. Esc quits.
+Move with arrows, WASD or the left stick. Space (or A) fires. Enter (or Start) restarts after game over. Esc quits.

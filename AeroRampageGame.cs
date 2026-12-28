@@ -16,12 +16,16 @@ public class AeroRampageGame : Game
     private const float BulletSpeed = 420f;
     private const float FireInterval = 0.15f; // seconds between shots
 
+    private const int MaxHealth = 3;
+    private const float SafeTime = 1.5f; // no damage for this long after a crash
+
     private readonly GraphicsDeviceManager _graphics;
     private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
     private readonly List<Vector2> _bullets = new();
     private float _fireCooldown;
-    private readonly EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
+    private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
     private int _score;
+    private int _health = MaxHealth;
     private float _hitFlash; // seconds left of the "you were hit" blink
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
@@ -53,11 +57,20 @@ public class AeroRampageGame : Game
         if (PlayerInput.Quit()) Exit();
 
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _stars.Update(seconds);
+
+        // Game over: the action freezes until the player restarts.
+        if (_health <= 0)
+        {
+            if (PlayerInput.Restart()) Restart();
+            base.Update(gameTime);
+            return;
+        }
+
         _ship += PlayerInput.Move() * ShipSpeed * seconds;
         _ship.X = MathHelper.Clamp(_ship.X, 0, VirtualWidth - ShipWidth);
         _ship.Y = MathHelper.Clamp(_ship.Y, 0, VirtualHeight - ShipHeight);
 
-        _stars.Update(seconds);
         UpdateShooting(seconds);
         _enemies.Update(seconds);
         CheckCollisions(seconds);
@@ -96,10 +109,26 @@ public class AeroRampageGame : Game
             Window.Title = $"Aero Rampage - Score {_score}";
         }
 
-        // No health yet (that's the next step), so a crash only blinks the ship.
+        // The ship is safe while it blinks after a crash.
         _hitFlash -= seconds;
-        if (_enemies.TryHit(new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight)))
-            _hitFlash = 1f;
+        if (_hitFlash <= 0 &&
+            _enemies.TryHit(new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight)))
+        {
+            _health--;
+            _hitFlash = SafeTime;
+        }
+    }
+
+    private void Restart()
+    {
+        _health = MaxHealth;
+        _score = 0;
+        _hitFlash = 0;
+        _fireCooldown = 0;
+        _bullets.Clear();
+        _enemies = new EnemyWaves(VirtualWidth, VirtualHeight);
+        _ship = new Vector2(40, (VirtualHeight - ShipHeight) / 2f);
+        Window.Title = "Aero Rampage";
     }
 
     protected override void Draw(GameTime gameTime)
@@ -116,12 +145,19 @@ public class AeroRampageGame : Game
         var x = (int)_ship.X;
         var y = (int)_ship.Y;
         var blinkOff = _hitFlash > 0 && (int)(_hitFlash * 10) % 2 == 0;
-        if (!blinkOff)
+        if (_health > 0 && !blinkOff)
         {
             _spriteBatch.Draw(_pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);
             _spriteBatch.Draw(_pixel, new Rectangle(x + 4, y, 8, ShipHeight), Color.SteelBlue);
             _spriteBatch.Draw(_pixel, new Rectangle(x + ShipWidth - 6, y + 5, 6, 2), Color.Orange);
         }
+
+        // Health: one green block per remaining hit.
+        for (var i = 0; i < _health; i++)
+            _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 8, 10, 6), Color.LimeGreen);
+
+        if (_health <= 0)
+            PixelText.DrawGameOver(_spriteBatch, _pixel, VirtualWidth, VirtualHeight);
         _spriteBatch.End();
 
         // Scale to the window, keeping the aspect ratio (black bars if needed).
