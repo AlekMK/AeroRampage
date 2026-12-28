@@ -20,7 +20,7 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 3. Input reads player one only; player state is not an object. This blocks co-op.
 4. Values are constants in code, not data.
 5. `Random.Shared` cannot reproduce encounters from a seed.
-6. No tests and no automated build.
+6. No tests yet.
 7. Bullets and boss volleys are not pooled.
 8. 480x270 is too small for the detail in the concept art, and phones are wider than 16:9.
 9. No sprites, audio, menus, saving or touch input.
@@ -41,7 +41,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 ## Roadmap (each step is testable)
 | # | Step | Done when |
 |---|---|---|
-| 1 | Automated build on GitHub | A push shows a pass or fail result |
+| 1 | Automated build on GitHub (done) | A push shows a pass or fail result |
 | 2 | Split into Core and Desktop | Game plays exactly as before |
 | 3 | Player object with its own input and state | Plays as before |
 | 4 | Falcon stats and weapon from data, first tests | Changing data changes the game; tests pass |
