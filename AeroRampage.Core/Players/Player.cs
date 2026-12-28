@@ -8,9 +8,6 @@ namespace AeroRampage.Players;
 /// <summary>One player's ship, shots, health and score.</summary>
 public class Player
 {
-    private const int ShipWidth = 24;
-    private const int ShipHeight = 12;
-
     private readonly AircraftDefinition _aircraft;
     private readonly IPlayerInput _input;
     private readonly int _screenWidth;
@@ -33,14 +30,18 @@ public class Player
     public int Score { get; private set; }
     public bool IsAlive => Health > 0;
     public bool IsSafe => _safeLeft > 0;
-    public Vector2 Center => _position + new Vector2(ShipWidth / 2f, ShipHeight / 2f);
-    public Rectangle Bounds => new((int)_position.X, (int)_position.Y, ShipWidth, ShipHeight);
+    public Vector2 Center => Bounds.Center.ToVector2();
+
+    /// <summary>The part of the ship that can be hit; smaller than the sprite.</summary>
+    public Rectangle Bounds => new(
+        (int)_position.X + _aircraft.Hitbox.X, (int)_position.Y + _aircraft.Hitbox.Y,
+        _aircraft.Hitbox.Width, _aircraft.Hitbox.Height);
 
     public void Reset()
     {
         Health = _aircraft.MaxHealth;
         Score = 0;
-        _position = new Vector2(40, (_screenHeight - ShipHeight) / 2f);
+        _position = new Vector2(40, (_screenHeight - _aircraft.Sprite.Height) / 2f);
         _fireCooldown = 0;
         _safeLeft = 0;
         _bullets.Clear();
@@ -51,8 +52,8 @@ public class Player
         _safeLeft -= seconds;
 
         _position += _input.Move() * _aircraft.Speed * seconds;
-        _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - ShipWidth);
-        _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - ShipHeight);
+        _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - _aircraft.Sprite.Width);
+        _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - _aircraft.Sprite.Height);
 
         // Walk backwards so removing a bullet doesn't skip the next one.
         for (var i = _bullets.Count - 1; i >= 0; i--)
@@ -66,7 +67,7 @@ public class Player
         _fireCooldown -= seconds;
         if (_input.Fire() && _fireCooldown <= 0)
         {
-            _bullets.Add(_position + new Vector2(ShipWidth, ShipHeight / 2 - 1));
+            _bullets.Add(_position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y));
             _fireCooldown = _aircraft.Weapon.FireInterval;
         }
     }
@@ -100,15 +101,13 @@ public class Player
                 Color.Yellow);
     }
 
-    public void DrawShip(SpriteBatch spriteBatch, Texture2D pixel)
+    public void DrawShip(SpriteBatch spriteBatch, Texture2D sprite)
     {
         var blinkOff = IsSafe && (int)(_safeLeft * 10) % 2 == 0;
         if (!IsAlive || blinkOff) return;
 
-        var x = (int)_position.X;
-        var y = (int)_position.Y;
-        spriteBatch.Draw(pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);
-        spriteBatch.Draw(pixel, new Rectangle(x + 4, y, 8, ShipHeight), Color.SteelBlue);
-        spriteBatch.Draw(pixel, new Rectangle(x + ShipWidth - 6, y + 5, 6, 2), Color.Orange);
+        var scale = _aircraft.Sprite.Width / (float)sprite.Width;
+        spriteBatch.Draw(sprite, _position, null, Color.White, 0f, Vector2.Zero,
+            scale, SpriteEffects.None, 0f);
     }
 }

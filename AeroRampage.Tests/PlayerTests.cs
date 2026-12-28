@@ -48,7 +48,7 @@ public class PlayerTests
 
         player.Update(10f);
 
-        Assert.Equal(0, player.Bounds.Left);
+        Assert.Equal(_falcon.Hitbox.X, player.Bounds.Left);
     }
 
     [Fact]

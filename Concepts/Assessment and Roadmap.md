@@ -22,8 +22,8 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 5. `Random.Shared` cannot reproduce encounters from a seed.
 6. Only the player and aircraft data have tests.
 7. Bullets and boss volleys are not pooled.
-8. 480x270 is too small for the detail in the concept art, and phones are wider than 16:9.
-9. No sprites, audio, menus, saving or touch input.
+8. Rendering is 1920x1080 (logic stays in 480x270 units); phones are wider than 16:9.
+9. Only the Falcon has a sprite; no audio, menus, saving or touch input.
 
 ## Technology fit
 MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
@@ -45,7 +45,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 2 | Split into Core and Desktop (done) | Game plays exactly as before |
 | 3 | Player object with its own input and state (done) | Plays as before |
 | 4 | Falcon stats and weapon from data, first tests (done) | Changing data changes the game; tests pass |
-| 5 | 1920x1080 virtual space and a Falcon sprite | Looks sharp at several window sizes |
+| 5 | 1920x1080 rendering and a Falcon sprite (done) | Looks sharp at several window sizes |
 | 6 | Pooled projectiles, weapon levels 1-3 | Pickups upgrade; restart resets to 1 |
 | 7 | Seeded wave spawner | Same seed gives the same waves |
 | 8 | LEVIATHAN phase 1 with two destructible turrets | Destroyed turrets stop firing |

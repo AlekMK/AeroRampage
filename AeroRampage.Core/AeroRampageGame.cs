@@ -8,9 +8,11 @@ namespace AeroRampage;
 
 public class AeroRampageGame : Game
 {
-    // The game always draws at this size; the result is scaled to the window.
+    // Game logic uses these units. The picture is drawn RenderScale times larger
+    // (1920x1080) and then scaled to the window.
     private const int VirtualWidth = 480;
     private const int VirtualHeight = 270;
+    private const int RenderScale = 4;
     private const int BossEvery = 2000;   // points to earn before a boss appears
     private const int BossBonus = 1000;
 
@@ -26,6 +28,7 @@ public class AeroRampageGame : Game
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
+    private Texture2D _falcon = null!;
 
     public AeroRampageGame()
     {
@@ -41,10 +44,19 @@ public class AeroRampageGame : Game
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        _screen = new RenderTarget2D(GraphicsDevice, VirtualWidth, VirtualHeight);
+        _screen = new RenderTarget2D(
+            GraphicsDevice, VirtualWidth * RenderScale, VirtualHeight * RenderScale);
         // A single white pixel, stretched and tinted to draw placeholder shapes.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
+        _falcon = LoadTexture("AeroRampage.Assets.falcon.png");
+    }
+
+    private Texture2D LoadTexture(string resource)
+    {
+        using var stream = GetType().Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"{resource} is missing from the build.");
+        return Texture2D.FromStream(GraphicsDevice, stream, DefaultColorProcessors.PremultiplyAlpha);
     }
 
     protected override void Update(GameTime gameTime)
@@ -119,14 +131,16 @@ public class AeroRampageGame : Game
     {
         GraphicsDevice.SetRenderTarget(_screen);
         GraphicsDevice.Clear(new Color(12, 16, 40));
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+        _spriteBatch.Begin(
+            samplerState: SamplerState.LinearClamp,
+            transformMatrix: Matrix.CreateScale(RenderScale));
         _stars.Draw(_spriteBatch, _pixel);
         _player.DrawBullets(_spriteBatch, _pixel);
 
         _enemies.Draw(_spriteBatch, _pixel);
         _boss?.Draw(_spriteBatch, _pixel);
 
-        _player.DrawShip(_spriteBatch, _pixel);
+        _player.DrawShip(_spriteBatch, _falcon);
 
         // Health: one green block per remaining hit.
         for (var i = 0; i < _player.Health; i++)
@@ -145,7 +159,7 @@ public class AeroRampageGame : Game
             view.BackBufferHeight / (float)VirtualHeight);
         var width = (int)(VirtualWidth * scale);
         var height = (int)(VirtualHeight * scale);
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+        _spriteBatch.Begin(samplerState: SamplerState.LinearClamp);
         _spriteBatch.Draw(_screen, new Rectangle(
             (view.BackBufferWidth - width) / 2,
             (view.BackBufferHeight - height) / 2,

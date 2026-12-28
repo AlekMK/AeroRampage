@@ -11,6 +11,9 @@ public sealed record AircraftDefinition(
     float Speed,
     int MaxHealth,
     float SafeSeconds,
+    Area Sprite,
+    Area Hitbox,
+    Point2 Muzzle,
     WeaponDefinition Weapon)
 {
     public static AircraftDefinition LoadFalcon()
@@ -30,7 +33,9 @@ public sealed record AircraftDefinition(
 
         if (string.IsNullOrWhiteSpace(aircraft.Name) ||
             aircraft.Speed <= 0 || aircraft.MaxHealth <= 0 || aircraft.SafeSeconds < 0 ||
-            aircraft.Weapon is null ||
+            aircraft.Sprite is null || aircraft.Sprite.Width <= 0 || aircraft.Sprite.Height <= 0 ||
+            aircraft.Hitbox is null || aircraft.Hitbox.Width <= 0 || aircraft.Hitbox.Height <= 0 ||
+            aircraft.Muzzle is null || aircraft.Weapon is null ||
             aircraft.Weapon.BulletSpeed <= 0 || aircraft.Weapon.FireInterval <= 0 ||
             aircraft.Weapon.BulletWidth <= 0 || aircraft.Weapon.BulletHeight <= 0)
             throw new InvalidDataException($"Aircraft '{aircraft.Name}' has missing or invalid values.");
@@ -38,6 +43,11 @@ public sealed record AircraftDefinition(
         return aircraft;
     }
 }
+
+/// <summary>A rectangle in virtual pixels, relative to the sprite's top left corner.</summary>
+public sealed record Area(int X, int Y, int Width, int Height);
+
+public sealed record Point2(int X, int Y);
 
 public sealed record WeaponDefinition(
     float BulletSpeed,

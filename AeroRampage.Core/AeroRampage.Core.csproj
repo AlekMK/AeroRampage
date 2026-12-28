@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Data\*.json" />
+    <EmbeddedResource Include="Assets\*.png" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile-time only: each platform project brings its own MonoGame package. -->
