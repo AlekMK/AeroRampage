@@ -56,3 +56,4 @@
 - Explain significant architectural decisions briefly.
 - Ensure changes compile and do not break existing functionality.
 - Ask before introducing major dependencies or architectural changes.
+- When planning, mark large, decoupled workstreams that can run in a separate session as [SESSION] (include file scope; write a handoff prompt only if asked). Everything else uses default execution; keep core coupled systems (physics, movement, main scene wiring) sequential.
