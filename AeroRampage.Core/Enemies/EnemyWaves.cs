@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace AeroRampage;
+namespace AeroRampage.Enemies;
 
 /// <summary>Spawns waves of enemies that fly right to left in a wavy line.</summary>
 public class EnemyWaves
@@ -11,15 +11,14 @@ public class EnemyWaves
     private const int Size = 14;
     private const float Speed = 90f;         // virtual pixels per second
     private const float WaveInterval = 2.5f; // seconds between waves
-    private const int EnemiesPerWave = 5;
     private const float Spacing = 28f;
-    private const float Swing = 24f;         // how far they weave up and down
 
     private class Enemy
     {
         public float X;
         public float BaseY;
         public float Age;
+        public float Swing;
 
         public Rectangle Bounds => new(
             (int)X, (int)(BaseY + MathF.Sin(Age * 3f) * Swing), Size, Size);
@@ -27,13 +26,13 @@ public class EnemyWaves
 
     private readonly List<Enemy> _enemies = new();
     private readonly int _width;
-    private readonly int _height;
+    private readonly WaveGenerator _generator;
     private float _nextWave = 1f;
 
-    public EnemyWaves(int width, int height)
+    public EnemyWaves(int width, int height, int seed)
     {
         _width = width;
-        _height = height;
+        _generator = new WaveGenerator(seed, height, Size);
     }
 
     public void Update(float seconds, bool spawning = true)
@@ -80,11 +79,13 @@ public class EnemyWaves
 
     private void SpawnWave()
     {
-        var margin = (int)Swing;
-        var y = Random.Shared.Next(margin, _height - margin - Size);
+        var wave = _generator.Next();
 
         // Start just off the right edge, one behind the other.
-        for (var i = 0; i < EnemiesPerWave; i++)
-            _enemies.Add(new Enemy { X = _width + i * Spacing, BaseY = y, Age = -i * 0.3f });
+        for (var i = 0; i < wave.Count; i++)
+            _enemies.Add(new Enemy
+            {
+                X = _width + i * Spacing, BaseY = wave.Y, Swing = wave.Swing, Age = -i * 0.3f
+            });
     }
 }

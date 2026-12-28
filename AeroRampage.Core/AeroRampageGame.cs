@@ -1,4 +1,5 @@
 using System;
+using AeroRampage.Enemies;
 using AeroRampage.Input;
 using AeroRampage.Players;
 using AeroRampage.Weapons;
@@ -23,7 +24,9 @@ public class AeroRampageGame : Game
         AircraftDefinition.LoadFalcon(),
         new KeyboardGamePadInput(PlayerIndex.One, useKeyboard: true),
         VirtualWidth, VirtualHeight);
-    private EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
+    private readonly int? _fixedSeed;
+    private int _seed;
+    private EnemyWaves _enemies = null!; // created by Restart
     private Boss? _boss;
     private readonly UpgradePickups _pickups = new();
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
@@ -33,7 +36,8 @@ public class AeroRampageGame : Game
     private Texture2D _pixel = null!;
     private Texture2D _falcon = null!;
 
-    public AeroRampageGame()
+    /// <param name="seed">Replays the same waves every run; random when omitted.</param>
+    public AeroRampageGame(int? seed = null)
     {
         _graphics = new GraphicsDeviceManager(this)
         {
@@ -41,8 +45,9 @@ public class AeroRampageGame : Game
             PreferredBackBufferHeight = VirtualHeight * 3
         };
         Window.AllowUserResizing = true;
-        Window.Title = "Aero Rampage";
         _hitByBullet = HitByBullet;
+        _fixedSeed = seed;
+        Restart();
     }
 
     protected override void LoadContent()
@@ -123,8 +128,12 @@ public class AeroRampageGame : Game
     private void AddScore(int points)
     {
         _player.AddScore(points);
-        Window.Title = $"Aero Rampage - Score {_player.Score}";
+        UpdateTitle();
     }
+
+    // The seed is shown so an interesting run can be replayed with --seed.
+    private void UpdateTitle() =>
+        Window.Title = $"Aero Rampage - Score {_player.Score} - Seed {_seed}";
 
     private void Restart()
     {
@@ -132,8 +141,9 @@ public class AeroRampageGame : Game
         _pickups.Reset();
         _boss = null;
         _nextBossAt = BossEvery;
-        _enemies = new EnemyWaves(VirtualWidth, VirtualHeight);
-        Window.Title = "Aero Rampage";
+        _seed = _fixedSeed ?? Random.Shared.Next(100_000);
+        _enemies = new EnemyWaves(VirtualWidth, VirtualHeight, _seed);
+        UpdateTitle();
     }
 
     protected override void Draw(GameTime gameTime)

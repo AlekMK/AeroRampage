@@ -6,6 +6,8 @@ Requires the .NET 10 SDK.
 
     dotnet run --project AeroRampage.Desktop
 
+To replay the same enemy waves, add `-- --seed 42`. The seed is shown in the window title.
+
 Move with arrows, WASD or the left stick. Space (or A) fires. Enter (or Start) restarts after game over. Esc quits.
 
 ## Layout
