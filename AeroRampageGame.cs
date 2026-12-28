@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -12,8 +13,13 @@ public class AeroRampageGame : Game
     private const int ShipWidth = 24;
     private const int ShipHeight = 12;
     private const float ShipSpeed = 180f; // virtual pixels per second
+    private const float BulletSpeed = 420f;
+    private const float FireInterval = 0.15f; // seconds between shots
 
     private readonly GraphicsDeviceManager _graphics;
+    private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
+    private readonly List<Vector2> _bullets = new();
+    private float _fireCooldown;
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
@@ -48,7 +54,29 @@ public class AeroRampageGame : Game
         _ship.X = MathHelper.Clamp(_ship.X, 0, VirtualWidth - ShipWidth);
         _ship.Y = MathHelper.Clamp(_ship.Y, 0, VirtualHeight - ShipHeight);
 
+        _stars.Update(seconds);
+        UpdateShooting(seconds);
+
         base.Update(gameTime);
+    }
+
+    private void UpdateShooting(float seconds)
+    {
+        // Walk backwards so removing a bullet doesn't skip the next one.
+        for (var i = _bullets.Count - 1; i >= 0; i--)
+        {
+            var bullet = _bullets[i];
+            bullet.X += BulletSpeed * seconds;
+            if (bullet.X > VirtualWidth) _bullets.RemoveAt(i);
+            else _bullets[i] = bullet;
+        }
+
+        _fireCooldown -= seconds;
+        if (PlayerInput.Fire() && _fireCooldown <= 0)
+        {
+            _bullets.Add(_ship + new Vector2(ShipWidth, ShipHeight / 2 - 1));
+            _fireCooldown = FireInterval;
+        }
     }
 
     protected override void Draw(GameTime gameTime)
@@ -56,6 +84,10 @@ public class AeroRampageGame : Game
         GraphicsDevice.SetRenderTarget(_screen);
         GraphicsDevice.Clear(new Color(12, 16, 40));
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+        _stars.Draw(_spriteBatch, _pixel);
+        foreach (var bullet in _bullets)
+            _spriteBatch.Draw(_pixel, new Rectangle((int)bullet.X, (int)bullet.Y, 8, 2), Color.Yellow);
+
         var x = (int)_ship.X;
         var y = (int)_ship.Y;
         _spriteBatch.Draw(_pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);

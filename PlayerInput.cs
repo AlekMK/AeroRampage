@@ -22,6 +22,13 @@ public static class PlayerInput
         return move;
     }
 
+    public static bool Fire()
+    {
+        var keys = Keyboard.GetState();
+        return keys.IsKeyDown(Keys.Space) ||
+               GamePad.GetState(PlayerIndex.One).Buttons.A == ButtonState.Pressed;
+    }
+
     public static bool Quit() =>
         Keyboard.GetState().IsKeyDown(Keys.Escape) ||
         GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed;
