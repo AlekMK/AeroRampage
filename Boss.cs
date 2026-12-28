@@ -49,7 +49,7 @@ public class Boss
         {
             var (position, velocity) = _shots[i];
             position += velocity * seconds;
-            if (position.X < -ShotSize || position.Y < -ShotSize || position.Y > _screenHeight)
+            if (position.X < -ShotSize || position.X > _screenWidth || position.Y < -ShotSize || position.Y > _screenHeight)
                 _shots.RemoveAt(i);
             else
                 _shots[i] = (position, velocity);
