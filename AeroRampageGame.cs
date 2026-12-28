@@ -20,6 +20,9 @@ public class AeroRampageGame : Game
     private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
     private readonly List<Vector2> _bullets = new();
     private float _fireCooldown;
+    private readonly EnemyWaves _enemies = new(VirtualWidth, VirtualHeight);
+    private int _score;
+    private float _hitFlash; // seconds left of the "you were hit" blink
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
@@ -56,6 +59,8 @@ public class AeroRampageGame : Game
 
         _stars.Update(seconds);
         UpdateShooting(seconds);
+        _enemies.Update(seconds);
+        CheckCollisions(seconds);
 
         base.Update(gameTime);
     }
@@ -79,6 +84,24 @@ public class AeroRampageGame : Game
         }
     }
 
+    private void CheckCollisions(float seconds)
+    {
+        for (var i = _bullets.Count - 1; i >= 0; i--)
+        {
+            var bullet = new Rectangle((int)_bullets[i].X, (int)_bullets[i].Y, 8, 2);
+            if (!_enemies.TryHit(bullet)) continue;
+
+            _bullets.RemoveAt(i);
+            _score += 100;
+            Window.Title = $"Aero Rampage - Score {_score}";
+        }
+
+        // No health yet (that's the next step), so a crash only blinks the ship.
+        _hitFlash -= seconds;
+        if (_enemies.TryHit(new Rectangle((int)_ship.X, (int)_ship.Y, ShipWidth, ShipHeight)))
+            _hitFlash = 1f;
+    }
+
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.SetRenderTarget(_screen);
@@ -88,11 +111,17 @@ public class AeroRampageGame : Game
         foreach (var bullet in _bullets)
             _spriteBatch.Draw(_pixel, new Rectangle((int)bullet.X, (int)bullet.Y, 8, 2), Color.Yellow);
 
+        _enemies.Draw(_spriteBatch, _pixel);
+
         var x = (int)_ship.X;
         var y = (int)_ship.Y;
-        _spriteBatch.Draw(_pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);
-        _spriteBatch.Draw(_pixel, new Rectangle(x + 4, y, 8, ShipHeight), Color.SteelBlue);
-        _spriteBatch.Draw(_pixel, new Rectangle(x + ShipWidth - 6, y + 5, 6, 2), Color.Orange);
+        var blinkOff = _hitFlash > 0 && (int)(_hitFlash * 10) % 2 == 0;
+        if (!blinkOff)
+        {
+            _spriteBatch.Draw(_pixel, new Rectangle(x, y + 3, ShipWidth - 6, 6), Color.LightGray);
+            _spriteBatch.Draw(_pixel, new Rectangle(x + 4, y, 8, ShipHeight), Color.SteelBlue);
+            _spriteBatch.Draw(_pixel, new Rectangle(x + ShipWidth - 6, y + 5, 6, 2), Color.Orange);
+        }
         _spriteBatch.End();
 
         // Scale to the window, keeping the aspect ratio (black bars if needed).
