@@ -12,7 +12,7 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 ## Current state
 - One project, about 500 lines: movement, shooting, enemy waves, health, restart, one boss.
 - Reusable: action-style input (`PlayerInput`), virtual-resolution scaling, frame-rate-independent movement, `Starfield`.
-- Throwaway: rectangle art, `PixelText`, the current `Boss`.
+- Throwaway: rectangle art for enemies and effects, `PixelText`.
 
 ## Risks and missing foundations
 1. Gameplay and platform entry point are now separate projects.
@@ -48,7 +48,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 5 | 1920x1080 rendering and a Falcon sprite (done) | Looks sharp at several window sizes |
 | 6 | Pooled projectiles, weapon levels 1-3 (done) | Pickups upgrade; restart resets to 1 |
 | 7 | Seeded wave spawner (done) | Same seed gives the same waves |
-| 8 | LEVIATHAN phase 1 with two destructible turrets | Destroyed turrets stop firing |
+| 8 | LEVIATHAN phase 1 with two destructible turrets (done) | Destroyed turrets stop firing |
 | 9 | Android build with touch | Playable on a real phone |
 | 10+ | Shield and missiles, phases 2-3, Viper and Titan, stage saving, audio, publishing | Planned one at a time |
 
@@ -59,6 +59,7 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Primary weapon fires while the button is held; on touch it fires automatically.
 - Gameplay space is 16:9, with extra background on wider screens.
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
+- In phase 1 the turrets sit above and below the hull, so both can be reached from a side view. Each holds 15% of the health; with both destroyed LEVIATHAN retreats until phases 2 and 3 exist.
 - iOS waits until a Mac or cloud build is available.
 
 ## Open points in the specifications

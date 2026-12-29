@@ -43,7 +43,7 @@ public class BulletPool
         {
             ref var bullet = ref _bullets[i];
             bullet.Position += bullet.Velocity * seconds;
-            if (bullet.Position.X > screenWidth ||
+            if (bullet.Position.X < -_width || bullet.Position.X > screenWidth ||
                 bullet.Position.Y < -_height || bullet.Position.Y > screenHeight)
                 RemoveAt(i);
         }
@@ -57,10 +57,10 @@ public class BulletPool
                 RemoveAt(i);
     }
 
-    public void Draw(SpriteBatch spriteBatch, Texture2D pixel)
+    public void Draw(SpriteBatch spriteBatch, Texture2D pixel, Color color)
     {
         for (var i = 0; i < Count; i++)
-            spriteBatch.Draw(pixel, AreaOf(_bullets[i]), Color.DeepSkyBlue);
+            spriteBatch.Draw(pixel, AreaOf(_bullets[i]), color);
     }
 
     private Rectangle AreaOf(in Bullet bullet) =>

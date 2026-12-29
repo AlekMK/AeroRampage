@@ -1,0 +1,33 @@
+{
+  "name": "LEVIATHAN",
+  "width": 200,
+  "height": 72,
+  "maxHealth": 600,
+  "entrySpeed": 50,
+  "retreatSpeed": 80,
+  "bobDistance": 55,
+  "shotSpeed": 135,
+  "hull": [
+    { "x": 8, "y": 30, "width": 34, "height": 16 },
+    { "x": 42, "y": 21, "width": 150, "height": 31 },
+    { "x": 94, "y": 6, "width": 66, "height": 15 }
+  ],
+  "turrets": [
+    {
+      "area": { "x": 49, "y": 4, "width": 28, "height": 17 },
+      "pivot": { "x": 63, "y": 13 },
+      "health": 90,
+      "fireInterval": 1.4,
+      "firstShot": 0.5,
+      "spreadDegrees": [ 0 ]
+    },
+    {
+      "area": { "x": 49, "y": 52, "width": 28, "height": 17 },
+      "pivot": { "x": 63, "y": 60 },
+      "health": 90,
+      "fireInterval": 1.4,
+      "firstShot": 1.2,
+      "spreadDegrees": [ -14, 0, 14 ]
+    }
+  ]
+}

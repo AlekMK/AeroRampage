@@ -1,4 +1,6 @@
 using System;
+using AeroRampage.Bosses;
+using AeroRampage.Data;
 using AeroRampage.Enemies;
 using AeroRampage.Input;
 using AeroRampage.Players;
@@ -27,7 +29,8 @@ public class AeroRampageGame : Game
     private readonly int? _fixedSeed;
     private int _seed;
     private EnemyWaves _enemies = null!; // created by Restart
-    private Boss? _boss;
+    private readonly LeviathanDefinition _leviathan = LeviathanDefinition.Load();
+    private Leviathan? _boss;
     private readonly UpgradePickups _pickups = new();
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private int _nextBossAt = BossEvery;
@@ -35,6 +38,7 @@ public class AeroRampageGame : Game
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
     private Texture2D _falcon = null!;
+    private LeviathanSprites _leviathanSprites = null!;
 
     /// <param name="seed">Replays the same waves every run; random when omitted.</param>
     public AeroRampageGame(int? seed = null)
@@ -58,13 +62,16 @@ public class AeroRampageGame : Game
         // A single white pixel, stretched and tinted to draw placeholder shapes.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
-        _falcon = LoadTexture("AeroRampage.Assets.falcon.png");
+        _falcon = LoadTexture("Assets.falcon.png");
+        _leviathanSprites = new LeviathanSprites(
+            LoadTexture("Assets.leviathan.png"),
+            LoadTexture("Assets.turret.png"),
+            LoadTexture("Assets.turret_barrel.png"));
     }
 
-    private Texture2D LoadTexture(string resource)
+    private Texture2D LoadTexture(string name)
     {
-        using var stream = GetType().Assembly.GetManifestResourceStream(resource)
-            ?? throw new InvalidOperationException($"{resource} is missing from the build.");
+        using var stream = GameData.Open(name);
         return Texture2D.FromStream(GraphicsDevice, stream, DefaultColorProcessors.PremultiplyAlpha);
     }
 
@@ -85,7 +92,7 @@ public class AeroRampageGame : Game
 
         _player.Update(seconds);
         if (_boss is null && _player.Score >= _nextBossAt)
-            _boss = new Boss(VirtualWidth, VirtualHeight);
+            _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight);
 
         // No new waves during a boss fight.
         _enemies.Update(seconds, spawning: _boss is null);
@@ -101,7 +108,7 @@ public class AeroRampageGame : Game
         _player.ResolveHits(_hitByBullet);
         if (_pickups.TryCollect(_player.Bounds)) _player.UpgradeWeapon();
 
-        if (_boss is { IsDestroyed: true })
+        if (_boss is { HasLeft: true })
         {
             _boss = null;
             AddScore(BossBonus);
@@ -158,7 +165,7 @@ public class AeroRampageGame : Game
 
         _enemies.Draw(_spriteBatch, _pixel);
         _pickups.Draw(_spriteBatch, _pixel);
-        _boss?.Draw(_spriteBatch, _pixel);
+        _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel);
 
         _player.DrawShip(_spriteBatch, _falcon);
 

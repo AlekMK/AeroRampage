@@ -1,7 +1,7 @@
-using System;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AeroRampage.Data;
 
 namespace AeroRampage.Players;
 
@@ -18,11 +18,7 @@ public sealed record AircraftDefinition(
 {
     public static AircraftDefinition LoadFalcon()
     {
-        using var stream = typeof(AircraftDefinition).Assembly
-            .GetManifestResourceStream("AeroRampage.Data.falcon.json")
-            ?? throw new InvalidOperationException("falcon.json is missing from the build.");
-        using var reader = new StreamReader(stream);
-        return Parse(reader.ReadToEnd());
+        return Parse(GameData.ReadText("Data.falcon.json"));
     }
 
     /// <summary>Reads a definition and rejects values the game cannot work with.</summary>
