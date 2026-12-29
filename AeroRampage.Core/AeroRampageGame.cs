@@ -65,8 +65,10 @@ public class AeroRampageGame : Game
         _falcon = LoadTexture("Assets.falcon.png");
         _leviathanSprites = new LeviathanSprites(
             LoadTexture("Assets.leviathan.png"),
-            LoadTexture("Assets.turret.png"),
-            LoadTexture("Assets.turret_barrel.png"));
+            [
+                LoadTexture("Assets.leviathan_turret1_damaged.png"),
+                LoadTexture("Assets.leviathan_turret2_damaged.png")
+            ]);
     }
 
     private Texture2D LoadTexture(string name)

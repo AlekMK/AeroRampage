@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace AeroRampage.Bosses;
 
 /// <summary>Textures used to draw LEVIATHAN.</summary>
-public sealed record LeviathanSprites(Texture2D Hull, Texture2D Turret, Texture2D Barrel);
+public sealed record LeviathanSprites(Texture2D Hull, Texture2D[] DamagedTurrets);
 
 /// <summary>
 /// Phase 1 of LEVIATHAN: two turrets that can be destroyed. The hull absorbs shots.
@@ -16,7 +16,7 @@ public class Leviathan
 {
     private const int ShotSize = 5;
     private const int MaxShots = 64;
-    private const float MuzzleLength = 22f;
+    private const float MuzzleLength = 16f;
 
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
@@ -129,35 +129,14 @@ public class Leviathan
         spriteBatch.Draw(sprites.Hull, _position, null, Color.White, 0f, Vector2.Zero,
             scale, SpriteEffects.None, 0f);
 
+        // The turrets are painted on the hull; a destroyed one gets its damaged picture on top.
         for (var i = 0; i < _turretHealth.Length; i++)
-            DrawTurret(spriteBatch, sprites, i, scale);
+            if (_turretHealth[i] <= 0)
+                spriteBatch.Draw(sprites.DamagedTurrets[i], TurretBounds(i).Location.ToVector2(),
+                    null, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 
         _shots.Draw(spriteBatch, pixel, Color.OrangeRed);
         DrawHealthBar(spriteBatch, pixel);
-    }
-
-    private void DrawTurret(SpriteBatch spriteBatch, LeviathanSprites sprites, int index, float scale)
-    {
-        var turret = _definition.Turrets[index];
-        var alive = _turretHealth[index] > 0;
-        var pivot = PivotOf(turret);
-
-        if (alive)
-        {
-            var aim = _target - pivot;
-            // The barrel sprite points left and turns around its right end.
-            var rotation = MathF.Atan2(aim.Y, aim.X) - MathF.PI;
-            var origin = new Vector2(sprites.Barrel.Width - sprites.Barrel.Height / 2f,
-                sprites.Barrel.Height / 2f);
-            spriteBatch.Draw(sprites.Barrel, pivot, null, Color.White, rotation, origin,
-                scale, SpriteEffects.None, 0f);
-        }
-
-        // Turrets under the hull are drawn upside down; destroyed ones are burnt.
-        var upsideDown = turret.Pivot.Y > _definition.Height / 2;
-        spriteBatch.Draw(sprites.Turret, TurretBounds(index).Location.ToVector2(), null,
-            alive ? Color.White : new Color(90, 45, 35), 0f, Vector2.Zero, scale,
-            upsideDown ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
     }
 
     private void DrawHealthBar(SpriteBatch spriteBatch, Texture2D pixel)
