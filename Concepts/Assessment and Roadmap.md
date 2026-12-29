@@ -48,7 +48,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 5 | 1920x1080 rendering and a Falcon sprite (done) | Looks sharp at several window sizes |
 | 6 | Pooled projectiles, weapon levels 1-3 (done) | Pickups upgrade; restart resets to 1 |
 | 7 | Seeded wave spawner (done) | Same seed gives the same waves |
-| 8 | LEVIATHAN phase 1 with two destructible turrets (done) | Destroyed turrets stop firing |
+| 8 | LEVIATHAN phase 1 with four destructible turrets (done) | Destroyed turrets stop firing |
 | 9 | Android build with touch | Playable on a real phone |
 | 10+ | Shield and missiles, phases 2-3, Viper and Titan, stage saving, audio, publishing | Planned one at a time |
 
@@ -59,7 +59,8 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Primary weapon fires while the button is held; on touch it fires automatically.
 - Gameplay space is 16:9, with extra background on wider screens.
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
-- In phase 1 the two front turrets on the top deck (painted in the art) can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 15% of the health; with both destroyed LEVIATHAN retreats until phases 2 and 3 exist.
+- In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed LEVIATHAN retreats until phases 2 and 3 exist.
+- Falcon fires 2, 4 and 6 shots at weapon levels 1-3; level 3 shots turn gently (90 degrees per second) towards the nearest target ahead.
 - iOS waits until a Mac or cloud build is available.
 
 ## Open points in the specifications

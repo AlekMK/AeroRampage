@@ -64,7 +64,7 @@ public class PlayerTests
     }
 
     [Fact]
-    public void Level_three_fires_four_bullets_and_is_the_maximum()
+    public void Level_three_fires_six_bullets_and_is_the_maximum()
     {
         var player = CreatePlayer();
         for (var i = 0; i < 5; i++) player.UpgradeWeapon();
@@ -73,6 +73,18 @@ public class PlayerTests
         player.Update(0.01f);
 
         Assert.Equal(3, player.WeaponLevel);
+        Assert.Equal(6, CountBullets(player));
+    }
+
+    [Fact]
+    public void Level_two_fires_four_bullets()
+    {
+        var player = CreatePlayer();
+        player.UpgradeWeapon();
+        _input.Firing = true;
+
+        player.Update(0.01f);
+
         Assert.Equal(4, CountBullets(player));
     }
 

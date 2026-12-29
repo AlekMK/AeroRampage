@@ -9,6 +9,7 @@ public struct Bullet
     public Vector2 Position;
     public Vector2 Velocity;
     public int Damage;
+    public float TurnRate; // radians per second towards a target
 }
 
 /// <summary>A fixed set of bullet slots, so firing never allocates during play.</summary>
@@ -28,20 +29,27 @@ public class BulletPool
     public int Count { get; private set; }
 
     /// <summary>Does nothing when every slot is in use.</summary>
-    public void Add(Vector2 position, Vector2 velocity, int damage)
+    public void Add(Vector2 position, Vector2 velocity, int damage, float turnRate = 0)
     {
         if (Count == _bullets.Length) return;
-        _bullets[Count++] = new Bullet { Position = position, Velocity = velocity, Damage = damage };
+        _bullets[Count++] = new Bullet
+        {
+            Position = position, Velocity = velocity, Damage = damage, TurnRate = turnRate
+        };
     }
 
     public void Clear() => Count = 0;
 
-    public void Update(float seconds, int screenWidth, int screenHeight)
+    /// <param name="findTarget">Gives homing bullets the point to follow from where they are.</param>
+    public void Update(
+        float seconds, int screenWidth, int screenHeight, Func<Vector2, Vector2?>? findTarget = null)
     {
         // Walk backwards: removing moves the last bullet into the freed slot.
         for (var i = Count - 1; i >= 0; i--)
         {
             ref var bullet = ref _bullets[i];
+            if (bullet.TurnRate > 0 && findTarget?.Invoke(bullet.Position) is { } target)
+                Steer(ref bullet, target, bullet.TurnRate * seconds);
             bullet.Position += bullet.Velocity * seconds;
             if (bullet.Position.X < -_width || bullet.Position.X > screenWidth ||
                 bullet.Position.Y < -_height || bullet.Position.Y > screenHeight)
@@ -61,6 +69,15 @@ public class BulletPool
     {
         for (var i = 0; i < Count; i++)
             spriteBatch.Draw(pixel, AreaOf(_bullets[i]), color);
+    }
+
+    private static void Steer(ref Bullet bullet, Vector2 target, float maxTurn)
+    {
+        var aim = target - bullet.Position;
+        var heading = MathF.Atan2(bullet.Velocity.Y, bullet.Velocity.X);
+        var wanted = MathF.Atan2(aim.Y, aim.X);
+        heading += Math.Clamp(MathHelper.WrapAngle(wanted - heading), -maxTurn, maxTurn);
+        bullet.Velocity = new Vector2(MathF.Cos(heading), MathF.Sin(heading)) * bullet.Velocity.Length();
     }
 
     private Rectangle AreaOf(in Bullet bullet) =>

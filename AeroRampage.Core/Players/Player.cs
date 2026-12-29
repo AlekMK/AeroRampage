@@ -54,7 +54,7 @@ public class Player
         _bullets.Clear();
     }
 
-    public void Update(float seconds)
+    public void Update(float seconds, Func<Vector2, Vector2?>? findTarget = null)
     {
         _safeLeft -= seconds;
 
@@ -62,7 +62,7 @@ public class Player
         _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - _aircraft.Sprite.Width);
         _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - _aircraft.Sprite.Height);
 
-        _bullets.Update(seconds, _screenWidth, _screenHeight);
+        _bullets.Update(seconds, _screenWidth, _screenHeight, findTarget);
 
         _fireCooldown -= seconds;
         if (_input.Fire() && _fireCooldown <= 0)
@@ -106,7 +106,8 @@ public class Player
             var radians = MathHelper.ToRadians(shot.Angle);
             var velocity = new Vector2(MathF.Cos(radians), MathF.Sin(radians)) *
                            _aircraft.Weapon.BulletSpeed;
-            _bullets.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, level.Damage);
+            _bullets.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, level.Damage,
+                MathHelper.ToRadians(level.HomingDegrees));
         }
 
         _fireCooldown = level.FireInterval;

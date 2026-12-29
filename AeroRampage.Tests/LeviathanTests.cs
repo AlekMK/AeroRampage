@@ -20,6 +20,11 @@ public class LeviathanTests
     private static void Destroy(Leviathan boss, int turret) =>
         boss.TryHit(boss.TurretBounds(turret), 10_000);
 
+    private void DestroyAll(Leviathan boss)
+    {
+        for (var i = 0; i < _data.Turrets.Length; i++) Destroy(boss, i);
+    }
+
     [Fact]
     public void Hull_stops_bullets_without_taking_damage()
     {
@@ -37,20 +42,22 @@ public class LeviathanTests
     {
         var boss = Arrive();
 
-        Destroy(boss, 0);
-        Destroy(boss, 1);
+        for (var i = 0; i < _data.Turrets.Length; i++)
+        {
+            var before = boss.Health;
+            Destroy(boss, i);
+            Assert.Equal(before - _data.Turrets[i].Health, boss.Health);
+        }
 
-        Assert.Equal(_data.MaxHealth - _data.Turrets[0].Health - _data.Turrets[1].Health, boss.Health);
         Assert.True(boss.IsRetreating);
     }
 
     [Fact]
-    public void Destroying_both_turrets_ends_phase_one_at_70_percent()
+    public void Destroying_all_turrets_ends_phase_one_at_70_percent()
     {
         var boss = Arrive();
 
-        Destroy(boss, 0);
-        Destroy(boss, 1);
+        DestroyAll(boss);
 
         Assert.Equal(_data.MaxHealth * 7 / 10, boss.Health);
     }
@@ -59,8 +66,7 @@ public class LeviathanTests
     public void Destroyed_turrets_stop_firing()
     {
         var boss = Arrive();
-        Destroy(boss, 0);
-        Destroy(boss, 1);
+        DestroyAll(boss);
 
         // Old shots fly off and no new ones appear.
         for (var i = 0; i < 60 * 8; i++) boss.Update(1 / 60f, _target);

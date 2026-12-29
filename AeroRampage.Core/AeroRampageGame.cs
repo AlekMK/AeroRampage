@@ -33,6 +33,7 @@ public class AeroRampageGame : Game
     private Leviathan? _boss;
     private readonly UpgradePickups _pickups = new();
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
+    private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
     private int _nextBossAt = BossEvery;
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
@@ -50,6 +51,7 @@ public class AeroRampageGame : Game
         };
         Window.AllowUserResizing = true;
         _hitByBullet = HitByBullet;
+        _findTarget = FindTarget;
         _fixedSeed = seed;
         Restart();
     }
@@ -67,7 +69,9 @@ public class AeroRampageGame : Game
             LoadTexture("Assets.leviathan.png"),
             [
                 LoadTexture("Assets.leviathan_turret1_damaged.png"),
-                LoadTexture("Assets.leviathan_turret2_damaged.png")
+                LoadTexture("Assets.leviathan_turret2_damaged.png"),
+                LoadTexture("Assets.leviathan_turret3_damaged.png"),
+                LoadTexture("Assets.leviathan_turret4_damaged.png")
             ]);
     }
 
@@ -92,7 +96,7 @@ public class AeroRampageGame : Game
             return;
         }
 
-        _player.Update(seconds);
+        _player.Update(seconds, _findTarget);
         if (_boss is null && _player.Score >= _nextBossAt)
             _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight);
 
@@ -123,6 +127,10 @@ public class AeroRampageGame : Game
         if (_enemies.TryHit(_player.Bounds) || (_boss?.Hurts(_player.Bounds) ?? false))
             _player.TakeHit();
     }
+
+    // Waves stop during a boss fight, but stragglers can still be on screen.
+    private Vector2? FindTarget(Vector2 from) =>
+        _enemies.NearestAhead(from) ?? _boss?.NearestTurretAhead(from);
 
     private bool HitByBullet(Rectangle bullet, int damage)
     {

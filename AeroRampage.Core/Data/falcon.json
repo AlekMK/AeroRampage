@@ -14,19 +14,32 @@
       {
         "fireInterval": 0.15,
         "damage": 1,
-        "shots": [ { "offsetY": -2, "angle": 0 }, { "offsetY": 2, "angle": 0 } ]
-      },
-      {
-        "fireInterval": 0.13,
-        "damage": 2,
-        "shots": [ { "offsetY": -2, "angle": 0 }, { "offsetY": 2, "angle": 0 } ]
-      },
-      {
-        "fireInterval": 0.13,
-        "damage": 2,
         "shots": [
-          { "offsetY": -2, "angle": 0 }, { "offsetY": 2, "angle": 0 },
-          { "offsetY": -3, "angle": -10 }, { "offsetY": 3, "angle": 10 }
+          { "offsetY": -2, "angle": 0 },
+          { "offsetY": 2, "angle": 0 }
+        ]
+      },
+      {
+        "fireInterval": 0.14,
+        "damage": 1,
+        "shots": [
+          { "offsetY": -2, "angle": 0 },
+          { "offsetY": 2, "angle": 0 },
+          { "offsetY": -3, "angle": -4 },
+          { "offsetY": 3, "angle": 4 }
+        ]
+      },
+      {
+        "fireInterval": 0.14,
+        "damage": 1,
+        "homingDegrees": 90,
+        "shots": [
+          { "offsetY": -2, "angle": 0 },
+          { "offsetY": 2, "angle": 0 },
+          { "offsetY": -3, "angle": -6 },
+          { "offsetY": 3, "angle": 6 },
+          { "offsetY": -4, "angle": -12 },
+          { "offsetY": 4, "angle": 12 }
         ]
       }
     ]

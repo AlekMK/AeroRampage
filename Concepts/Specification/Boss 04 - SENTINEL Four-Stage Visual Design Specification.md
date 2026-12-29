@@ -1,4 +1,4 @@
-# SENTINEL: Four-State Visual Design Specification
+# SENTINEL: Four-Stage Visual Design Specification
 
 **Aero Rampage | Boss 04 | Orbital Frontier | Orbital Defense Platform**
 

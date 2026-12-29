@@ -67,6 +67,22 @@ public class EnemyWaves
         return true;
     }
 
+    /// <summary>The closest visible enemy to the right of the point, if any.</summary>
+    public Vector2? NearestAhead(Vector2 from)
+    {
+        Vector2? nearest = null;
+        foreach (var enemy in _enemies)
+        {
+            var center = enemy.Bounds.Center.ToVector2();
+            if (center.X <= from.X || center.X >= _width) continue;
+            if (nearest is null ||
+                Vector2.DistanceSquared(from, center) < Vector2.DistanceSquared(from, nearest.Value))
+                nearest = center;
+        }
+
+        return nearest;
+    }
+
     public void Draw(SpriteBatch spriteBatch, Texture2D pixel)
     {
         foreach (var enemy in _enemies)

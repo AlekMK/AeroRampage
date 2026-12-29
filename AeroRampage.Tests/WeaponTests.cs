@@ -29,6 +29,20 @@ public class WeaponTests
     }
 
     [Fact]
+    public void Homing_bullets_turn_towards_the_target_and_others_fly_straight()
+    {
+        var pool = new BulletPool(2, 8, 2);
+        pool.Add(new Vector2(0, 100), new Vector2(100, 0), 1, turnRate: 1f);
+        pool.Add(new Vector2(0, 100), new Vector2(100, 0), 1);
+
+        for (var i = 0; i < 30; i++) pool.Update(1 / 60f, 480, 270, _ => new Vector2(100, 200));
+
+        var turned = 0;
+        pool.ResolveHits((area, _) => { if (area.Y > 100) turned++; return false; });
+        Assert.Equal(1, turned);
+    }
+
+    [Fact]
     public void Every_few_kills_drops_a_pickup_that_can_be_collected_once()
     {
         var pickups = new UpgradePickups();

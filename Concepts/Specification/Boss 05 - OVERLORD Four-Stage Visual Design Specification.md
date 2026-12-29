@@ -1,4 +1,4 @@
-# OVERLORD: Four-State Visual Design Specification
+# OVERLORD: Four-Stage Visual Design Specification
 
 **Aero Rampage | Boss 05 | Enemy Homeworld | Planetary Command Fortress**
 

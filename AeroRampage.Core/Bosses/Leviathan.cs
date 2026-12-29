@@ -9,8 +9,8 @@ namespace AeroRampage.Bosses;
 public sealed record LeviathanSprites(Texture2D Hull, Texture2D[] DamagedTurrets);
 
 /// <summary>
-/// Phase 1 of LEVIATHAN: two turrets that can be destroyed. The hull absorbs shots.
-/// With both turrets gone it retreats; phases 2 and 3 are not built yet.
+/// Phase 1 of LEVIATHAN: four turrets that can be destroyed. The hull absorbs shots.
+/// With all turrets gone it retreats; phases 2 and 3 are not built yet.
 /// </summary>
 public class Leviathan
 {
@@ -61,6 +61,22 @@ public class Leviathan
 
     /// <summary>Where a turret is on screen right now.</summary>
     public Rectangle TurretBounds(int index) => OnScreen(_definition.Turrets[index].Area);
+
+    /// <summary>The closest working turret to the right of the point, if any.</summary>
+    public Vector2? NearestTurretAhead(Vector2 from)
+    {
+        Vector2? nearest = null;
+        for (var i = 0; i < _turretHealth.Length; i++)
+        {
+            var center = TurretBounds(i).Center.ToVector2();
+            if (_turretHealth[i] <= 0 || center.X <= from.X || center.X >= _screenWidth) continue;
+            if (nearest is null ||
+                Vector2.DistanceSquared(from, center) < Vector2.DistanceSquared(from, nearest.Value))
+                nearest = center;
+        }
+
+        return nearest;
+    }
 
     public void Update(float seconds, Vector2 target)
     {

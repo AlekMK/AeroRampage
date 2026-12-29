@@ -10,24 +10,41 @@
   "hull": [
     { "x": 2, "y": 38, "width": 40, "height": 10 },
     { "x": 40, "y": 31, "width": 215, "height": 32 },
-    { "x": 120, "y": 18, "width": 60, "height": 13 }
+    { "x": 120, "y": 19, "width": 60, "height": 12 },
+    { "x": 180, "y": 19, "width": 72, "height": 12 }
   ],
   "turrets": [
     {
       "area": { "x": 41, "y": 21, "width": 31, "height": 11 },
       "pivot": { "x": 56, "y": 27 },
-      "health": 90,
-      "fireInterval": 1.4,
+      "health": 45,
+      "fireInterval": 2.4,
       "firstShot": 0.5,
       "spreadDegrees": [ 0 ]
     },
     {
       "area": { "x": 80, "y": 15, "width": 31, "height": 11 },
       "pivot": { "x": 96, "y": 21 },
-      "health": 90,
-      "fireInterval": 1.4,
-      "firstShot": 1.2,
+      "health": 45,
+      "fireInterval": 2.4,
+      "firstShot": 1.1,
       "spreadDegrees": [ -14, 0, 14 ]
+    },
+    {
+      "area": { "x": 120, "y": 8, "width": 21, "height": 11 },
+      "pivot": { "x": 132, "y": 12 },
+      "health": 45,
+      "fireInterval": 2.4,
+      "firstShot": 1.7,
+      "spreadDegrees": [ 0 ]
+    },
+    {
+      "area": { "x": 183, "y": 12, "width": 25, "height": 7 },
+      "pivot": { "x": 196, "y": 15 },
+      "health": 45,
+      "fireInterval": 2.4,
+      "firstShot": 2.3,
+      "spreadDegrees": [ 0 ]
     }
   ]
 }
