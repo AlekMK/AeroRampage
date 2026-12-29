@@ -18,12 +18,12 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 1. Gameplay and platform entry point are now separate projects.
 2. `AeroRampageGame` holds player, weapon, collision, rules and drawing.
 3. Player state and input are now per player; co-op itself is not built.
-4. Falcon values are data; enemy and boss values are still constants.
+4. Falcon, enemy and boss values are data.
 5. Enemy waves are seeded (`--seed`); boss behaviour is not random.
 6. Only the player and aircraft data have tests.
 7. Player bullets are pooled; boss volleys are not yet.
 8. Rendering is 1920x1080 (logic stays in 480x270 units); phones are wider than 16:9.
-9. Only the Falcon has a sprite; no audio, menus, saving or touch input.
+9. Only the Falcon, Stage 1 enemies and LEVIATHAN have sprites; no audio, menus, saving or touch input.
 
 ## Technology fit
 MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
@@ -61,6 +61,7 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
 - In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed LEVIATHAN retreats until phases 2 and 3 exist.
 - Falcon fires 2, 4 and 6 shots at weapon levels 1-3; level 3 shots turn gently (90 degrees per second) towards the nearest target ahead.
+- Stage 1 enemies: Strike Fighter (1 hit, no gun) and Strike Gunship (every 4th wave, up to 2 ships, 6 hits, aimed shots, 300 points). Values are in `Data/enemies.json`.
 - iOS waits until a Mac or cloud build is available.
 
 ## Open points in the specifications

@@ -28,7 +28,9 @@ public class AeroRampageGame : Game
         VirtualWidth, VirtualHeight);
     private readonly int? _fixedSeed;
     private int _seed;
+    private readonly EnemyDefinition[] _enemyTypes = EnemyDefinition.LoadAll();
     private EnemyWaves _enemies = null!; // created by Restart
+    private Texture2D[] _enemySprites = null!;
     private readonly LeviathanDefinition _leviathan = LeviathanDefinition.Load();
     private Leviathan? _boss;
     private readonly UpgradePickups _pickups = new();
@@ -65,6 +67,8 @@ public class AeroRampageGame : Game
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
         _falcon = LoadTexture("Assets.falcon.png");
+        _enemySprites = Array.ConvertAll(
+            _enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png"));
         _leviathanSprites = new LeviathanSprites(
             LoadTexture("Assets.leviathan.png"),
             [
@@ -101,7 +105,7 @@ public class AeroRampageGame : Game
             _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight);
 
         // No new waves during a boss fight.
-        _enemies.Update(seconds, spawning: _boss is null);
+        _enemies.Update(seconds, _player.Center, spawning: _boss is null);
         _boss?.Update(seconds, _player.Center);
         _pickups.Update(seconds);
         CheckCollisions();
@@ -124,7 +128,7 @@ public class AeroRampageGame : Game
         // The ship is safe while it blinks after a crash.
         if (_player.IsSafe) return;
 
-        if (_enemies.TryHit(_player.Bounds) || (_boss?.Hurts(_player.Bounds) ?? false))
+        if (_enemies.Hurts(_player.Bounds) || (_boss?.Hurts(_player.Bounds) ?? false))
             _player.TakeHit();
     }
 
@@ -134,11 +138,15 @@ public class AeroRampageGame : Game
 
     private bool HitByBullet(Rectangle bullet, int damage)
     {
-        if (!_enemies.TryHit(bullet, out var position))
+        if (!_enemies.TryHit(bullet, damage, out var kill))
             return _boss?.TryHit(bullet, damage) ?? false;
 
-        _pickups.EnemyDestroyed(position);
-        AddScore(100);
+        if (kill is { } destroyed)
+        {
+            _pickups.EnemyDestroyed(destroyed.Position);
+            AddScore(destroyed.Score);
+        }
+
         return true;
     }
 
@@ -159,7 +167,7 @@ public class AeroRampageGame : Game
         _boss = null;
         _nextBossAt = BossEvery;
         _seed = _fixedSeed ?? Random.Shared.Next(100_000);
-        _enemies = new EnemyWaves(VirtualWidth, VirtualHeight, _seed);
+        _enemies = new EnemyWaves(_enemyTypes, VirtualWidth, VirtualHeight, _seed);
         UpdateTitle();
     }
 
@@ -173,7 +181,7 @@ public class AeroRampageGame : Game
         _stars.Draw(_spriteBatch, _pixel);
         _player.DrawBullets(_spriteBatch, _pixel);
 
-        _enemies.Draw(_spriteBatch, _pixel);
+        _enemies.Draw(_spriteBatch, _enemySprites, _pixel);
         _pickups.Draw(_spriteBatch, _pixel);
         _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel);
 

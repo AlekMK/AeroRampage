@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Strike Fighter",
+    "sprite": "strike_fighter",
+    "width": 48,
+    "height": 18,
+    "hitbox": { "x": 4, "y": 6, "width": 40, "height": 9 },
+    "speed": 90,
+    "health": 1,
+    "score": 100,
+    "everyWaves": 1,
+    "maxPerWave": 6
+  },
+  {
+    "name": "Strike Gunship",
+    "sprite": "strike_gunship",
+    "width": 60,
+    "height": 22,
+    "hitbox": { "x": 4, "y": 7, "width": 52, "height": 11 },
+    "speed": 55,
+    "health": 6,
+    "score": 300,
+    "everyWaves": 4,
+    "maxPerWave": 2,
+    "fireInterval": 1.8,
+    "shotSpeed": 120,
+    "muzzle": { "x": 2, "y": 17 }
+  }
+]
