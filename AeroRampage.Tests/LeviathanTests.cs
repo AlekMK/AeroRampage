@@ -73,6 +73,15 @@ public class LeviathanTests
     }
 
     [Fact]
+    public void Siege_adds_one_guardian_drone_after_the_first_striker()
+    {
+        var boss = ReachSiege();
+        Run(boss, 7); // two launches
+
+        Assert.Equal(1, boss.GuardianCount);
+    }
+
+    [Fact]
     public void Shots_lined_up_with_an_open_bay_pass_over_the_armour()
     {
         var boss = ReachSiege();

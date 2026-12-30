@@ -94,7 +94,8 @@ public class AeroRampageGame : Game
                 LoadTexture("Assets.leviathan_engine1_damaged.png"),
                 LoadTexture("Assets.leviathan_engine2_damaged.png")
             ],
-            LoadTexture("Assets.enemy_drone.png"));
+            LoadTexture("Assets.enemy_drone.png"),
+            LoadTexture("Assets.drone_guardian.png"));
     }
 
     private Texture2D LoadTexture(string name)

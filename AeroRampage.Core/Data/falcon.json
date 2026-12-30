@@ -3,9 +3,9 @@
   "speed": 180,
   "maxHealth": 3,
   "safeSeconds": 1.5,
-  "sprite": { "x": 0, "y": 0, "width": 60, "height": 16 },
-  "hitbox": { "x": 14, "y": 7, "width": 34, "height": 7 },
-  "muzzle": { "x": 58, "y": 11 },
+  "sprite": { "x": 0, "y": 0, "width": 60, "height": 18 },
+  "hitbox": { "x": 14, "y": 8, "width": 34, "height": 7 },
+  "muzzle": { "x": 58, "y": 12 },
   "weapon": {
     "bulletSpeed": 420,
     "bulletWidth": 8,

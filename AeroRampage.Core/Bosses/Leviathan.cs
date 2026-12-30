@@ -16,7 +16,7 @@ public enum BossPhase { Assault, Siege, Overload, Destroyed }
 public sealed record LeviathanSprites(
     Texture2D Assault, Texture2D Siege, Texture2D Overload, Texture2D Destroyed,
     Texture2D[] DamagedTurrets, Texture2D[] DamagedBays, Texture2D[] DamagedEngines,
-    Texture2D Drone);
+    Texture2D StrikerDrone, Texture2D GuardianDrone);
 
 /// <summary>
 /// The Stage 1 boss. Each phase ends when its weak points are destroyed: the turrets (Assault),
@@ -33,11 +33,12 @@ public class Leviathan
     private const float BurstGap = 0.35f;
     private const int Bursts = 3;
     private const int MaxDrones = 3;
-    private const int DroneHealth = 2;
     private const float DroneSpeed = 70f;
     private const float DroneClimb = 30f;
-    private const int DroneWidth = 26;
-    private const int DroneHeight = 11;
+    private const int StrikerHealth = 2;
+    private const float StrikerFireInterval = 1.6f;
+    private const int GuardianHealth = 6;
+    private const float GuardianLead = 30f; // how far ahead of the boss it holds
 
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
@@ -51,7 +52,8 @@ public class Leviathan
     private readonly BulletPool _bolts = new(64, 5, 5);
     private readonly BulletPool _missiles = new(32, 7, 4);
     private readonly BulletPool _wave = new(64, 6, 6);
-    private readonly (Vector2 Position, int Health)[] _drones = new (Vector2, int)[MaxDrones];
+    private readonly (Vector2 Position, int Health, bool Guardian, float Cooldown)[] _drones =
+        new (Vector2, int, bool, float)[MaxDrones];
     private readonly Explosions _explosions = new();
     private readonly Func<Rectangle, int, bool> _touches;
     private readonly Func<Vector2, Vector2?> _homeOnPlayer;
@@ -135,6 +137,17 @@ public class Leviathan
             var count = 0;
             foreach (var drone in _drones)
                 if (drone.Health > 0) count++;
+            return count;
+        }
+    }
+
+    public int GuardianCount
+    {
+        get
+        {
+            var count = 0;
+            foreach (var drone in _drones)
+                if (drone.Health > 0 && drone.Guardian) count++;
             return count;
         }
     }
@@ -329,7 +342,7 @@ public class Leviathan
                     DrawTexture(spriteBatch, sprites.DamagedEngines[i],
                         EngineBounds(i).Location.ToVector2(), scale);
 
-        DrawDrones(spriteBatch, sprites.Drone);
+        DrawDrones(spriteBatch, sprites);
         if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
 
         _bolts.Draw(spriteBatch, pixel, Color.OrangeRed);
@@ -459,7 +472,10 @@ public class Leviathan
         {
             if (_drones[i].Health > 0) continue;
 
-            _drones[i] = (_position + new Vector2(60, _definition.Height), DroneHealth);
+            // One Guardian at a time; the others are Strikers.
+            var guardian = GuardianCount == 0 && DroneCount > 0;
+            _drones[i] = (_position + new Vector2(60, _definition.Height),
+                guardian ? GuardianHealth : StrikerHealth, guardian, StrikerFireInterval / 2);
             return;
         }
     }
@@ -470,13 +486,29 @@ public class Leviathan
         {
             if (_drones[i].Health <= 0) continue;
 
+            // Strikers fly across and shoot; a Guardian stays in front of the boss to block shots.
             var position = _drones[i].Position;
             position.X -= DroneSpeed * seconds;
+            if (_drones[i].Guardian)
+                position.X = MathF.Max(position.X, _position.X - GuardianLead);
+            else
+                FireStriker(i, seconds);
             position.Y += Math.Clamp(
                 _target.Y - position.Y, -DroneClimb * seconds, DroneClimb * seconds);
             _drones[i].Position = position;
-            if (position.X < -DroneWidth) _drones[i].Health = 0;
+            if (position.X < -DroneBounds(i).Width) _drones[i].Health = 0;
         }
+    }
+
+    private void FireStriker(int index, float seconds)
+    {
+        _drones[index].Cooldown -= seconds;
+        var from = _drones[index].Position;
+        // Holds fire once it is close to the player or past them.
+        if (_drones[index].Cooldown > 0 || from.X - _target.X < 60 || from.X >= _screenWidth) return;
+
+        _drones[index].Cooldown = StrikerFireInterval;
+        FireAimed(from, [0], 0);
     }
 
     // Overload repeats three attacks: aimed bursts, the beam, then the Crimson Wave.
@@ -553,14 +585,16 @@ public class Leviathan
         }
     }
 
-    private void DrawDrones(SpriteBatch spriteBatch, Texture2D sprite)
+    private void DrawDrones(SpriteBatch spriteBatch, LeviathanSprites sprites)
     {
         for (var i = 0; i < _drones.Length; i++)
         {
             if (_drones[i].Health <= 0) continue;
 
-            DrawTexture(spriteBatch, sprite, DroneBounds(i).Location.ToVector2(),
-                DroneWidth / (float)sprite.Width);
+            var sprite = _drones[i].Guardian ? sprites.GuardianDrone : sprites.StrikerDrone;
+            var bounds = DroneBounds(i);
+            DrawTexture(spriteBatch, sprite, bounds.Location.ToVector2(),
+                bounds.Width / (float)sprite.Width);
         }
     }
 
@@ -583,9 +617,13 @@ public class Leviathan
 
     private static Vector2 Direction(float radians) => new(MathF.Cos(radians), MathF.Sin(radians));
 
-    private Rectangle DroneBounds(int index) => new(
-        (int)_drones[index].Position.X - DroneWidth / 2,
-        (int)_drones[index].Position.Y - DroneHeight / 2, DroneWidth, DroneHeight);
+    private Rectangle DroneBounds(int index)
+    {
+        var (width, height) = _drones[index].Guardian ? (32, 15) : (30, 11);
+        var position = _drones[index].Position;
+        return new Rectangle(
+            (int)position.X - width / 2, (int)position.Y - height / 2, width, height);
+    }
 
     private bool TouchesHull(Rectangle area)
     {
