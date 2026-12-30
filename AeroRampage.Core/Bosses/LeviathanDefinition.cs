@@ -22,7 +22,9 @@ public sealed record LeviathanDefinition(
     float DroneInterval,
     BayDefinition[] MissileBays,
     ReactorDefinition Reactor,
-    OverloadDefinition Overload)
+    OverloadDefinition Overload,
+    EngineDefinition[] Engines,
+    float EngineLoss)
 {
     public static LeviathanDefinition Load() => Parse(GameData.ReadText("Data.leviathan.json"));
 
@@ -37,6 +39,8 @@ public sealed record LeviathanDefinition(
             boss.MissileSpeed <= 0 || boss.MissileTurn < 0 || boss.DroneInterval <= 0 ||
             boss.MissileBays is not { Length: > 0 } || boss.Reactor?.Area is null ||
             boss.Reactor.Health <= 0 ||
+            boss.Engines is not { Length: > 0 } || boss.EngineLoss < 0 ||
+            boss.EngineLoss * boss.Engines.Length >= 1 ||
             boss.Overload is not { BurstSpreadDegrees.Length: > 0 } ||
             boss.Overload.Pause < 0 || boss.Overload.BeamWarning <= 0 ||
             boss.Overload.BeamSeconds <= 0 || boss.Overload.WaveWarning <= 0 ||
@@ -57,6 +61,13 @@ public sealed record LeviathanDefinition(
             total += bay.Health;
         }
 
+        foreach (var engine in boss.Engines)
+        {
+            if (engine?.Area is null || engine.Health <= 0)
+                throw new InvalidDataException($"Boss '{boss.Name}' has an invalid engine.");
+            total += engine.Health;
+        }
+
         if (total != boss.MaxHealth)
             throw new InvalidDataException($"Boss '{boss.Name}': weak point health must add up to maxHealth.");
 
@@ -73,6 +84,9 @@ public sealed record TurretDefinition(
     float[] SpreadDegrees);
 
 public sealed record BayDefinition(Area Area, int Health, float FireInterval, float FirstShot);
+
+/// <summary>Each destroyed engine takes EngineLoss (0-1) off the boss's up and down movement.</summary>
+public sealed record EngineDefinition(Area Area, int Health);
 
 public sealed record ReactorDefinition(Area Area, int Health);
 

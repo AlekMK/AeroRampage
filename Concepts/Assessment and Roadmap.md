@@ -63,7 +63,7 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed the Siege begins.
 - Falcon fires 2, 4 and 6 shots at weapon levels 1-3; level 3 shots turn gently (90 degrees per second) towards the nearest target ahead.
 - Stage 1 enemies: Strike Fighter (1 hit, no gun) and Strike Gunship (every 4th wave, up to 2 ships, 6 hits, aimed shots, 300 points). Values are in `Data/enemies.json`.
-- Siege: two missile bays (17.5% each) fire homing missiles; up to three drones (placeholder shapes, 2 hits). Engines are not separately destructible yet.
+- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to three drones (placeholder shapes, 2 hits).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.
 - `--boss` starts the game at LEVIATHAN for testing.

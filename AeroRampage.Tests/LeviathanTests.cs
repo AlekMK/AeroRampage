@@ -34,6 +34,7 @@ public class LeviathanTests
     {
         var boss = ReachSiege();
         for (var i = 0; i < _data.MissileBays.Length; i++) boss.TryHit(boss.BayBounds(i), 10_000);
+        for (var i = 0; i < _data.Engines.Length; i++) boss.TryHit(boss.EngineBounds(i), 10_000);
         Run(boss, 2);
         return boss;
     }
@@ -82,12 +83,27 @@ public class LeviathanTests
     }
 
     [Fact]
-    public void Destroying_the_bays_starts_overload_at_35_percent()
+    public void Destroying_bays_and_engines_starts_overload_at_35_percent()
     {
         var boss = ReachOverload();
 
         Assert.Equal(BossPhase.Overload, boss.Phase);
         Assert.Equal(_data.MaxHealth * 35 / 100, boss.Health);
+    }
+
+    [Fact]
+    public void Each_destroyed_engine_reduces_mobility()
+    {
+        var boss = ReachSiege();
+
+        boss.TryHit(boss.EngineBounds(0), 10_000);
+        Run(boss, 2);
+        Assert.Equal(1f - _data.EngineLoss, boss.Mobility, 3);
+
+        boss.TryHit(boss.EngineBounds(1), 10_000);
+        Run(boss, 2);
+        Assert.Equal(1f - 2 * _data.EngineLoss, boss.Mobility, 3);
+        Assert.Equal(BossPhase.Siege, boss.Phase); // the bays are still working
     }
 
     [Fact]

@@ -11,15 +11,16 @@ public enum BossPhase { Assault, Siege, Overload, Destroyed }
 
 /// <summary>
 /// Textures used to draw LEVIATHAN: one hull per phase, plus damaged pictures of the turrets
-/// (Assault) and missile bays (Siege). All share one scale.
+/// (Assault), missile bays and engines (Siege). All share one scale.
 /// </summary>
 public sealed record LeviathanSprites(
     Texture2D Assault, Texture2D Siege, Texture2D Overload, Texture2D Destroyed,
-    Texture2D[] DamagedTurrets, Texture2D[] DamagedBays);
+    Texture2D[] DamagedTurrets, Texture2D[] DamagedBays, Texture2D[] DamagedEngines);
 
 /// <summary>
 /// The Stage 1 boss. Each phase ends when its weak points are destroyed: the turrets (Assault),
-/// then the missile bays (Siege), then the reactor (Overload).
+/// then the missile bays and engines (Siege), then the reactor (Overload). Lost engines slow its
+/// movement for the rest of the fight.
 /// </summary>
 public class Leviathan
 {
@@ -39,7 +40,7 @@ public class Leviathan
     private readonly int _screenWidth;
     private readonly int _screenHeight;
 
-    // Weak points: turrets first, then missile bays, then the reactor.
+    // Weak points: turrets first, then missile bays, engines and the reactor.
     private readonly (Area Area, BossPhase Phase)[] _parts;
     private readonly int[] _partHealth;
     private readonly float[] _cooldowns;
@@ -56,6 +57,8 @@ public class Leviathan
     private Vector2 _target;
     private Rectangle _touchArea;
     private float _bobAge;
+    private float _mobility = 1f; // 1 with all engines; eases down as they are lost
+    private float _smoke;
     private float _shield;
     private float _droneCooldown = 1.5f;
     private float _wreckAge;
@@ -79,7 +82,8 @@ public class Leviathan
         _homeOnPlayer = from => _target.X < from.X ? _target : null;
 
         var turrets = definition.Turrets.Length;
-        var count = turrets + definition.MissileBays.Length + 1;
+        var bays = definition.MissileBays.Length;
+        var count = turrets + bays + definition.Engines.Length + 1;
         _parts = new (Area, BossPhase)[count];
         _partHealth = new int[count];
         _cooldowns = new float[count];
@@ -98,6 +102,13 @@ public class Leviathan
             _parts[turrets + i] = (bay.Area, BossPhase.Siege);
             _partHealth[turrets + i] = bay.Health;
             _cooldowns[turrets + i] = bay.FirstShot;
+        }
+
+        for (var i = 0; i < definition.Engines.Length; i++)
+        {
+            var engine = definition.Engines[i];
+            _parts[turrets + bays + i] = (engine.Area, BossPhase.Siege);
+            _partHealth[turrets + bays + i] = engine.Health;
         }
 
         _parts[count - 1] = (definition.Reactor.Area, BossPhase.Overload);
@@ -133,12 +144,18 @@ public class Leviathan
     private bool HasArrived => _position.X <= ParkedX;
     private bool IsBeaming =>
         Phase == BossPhase.Overload && _attack == Attack.Beam && _shield <= 0;
+    private int FirstEngine => _definition.Turrets.Length + _definition.MissileBays.Length;
     private Vector2 ReactorCenter => OnScreen(_definition.Reactor.Area).Center.ToVector2();
 
     /// <summary>Where a turret is on screen right now.</summary>
     public Rectangle TurretBounds(int index) => OnScreen(_definition.Turrets[index].Area);
 
     public Rectangle BayBounds(int index) => OnScreen(_definition.MissileBays[index].Area);
+
+    public Rectangle EngineBounds(int index) => OnScreen(_definition.Engines[index].Area);
+
+    /// <summary>How much of its movement the boss has left, from 1 downwards.</summary>
+    public float Mobility => _mobility;
 
     public Rectangle ReactorBounds => OnScreen(_definition.Reactor.Area);
 
@@ -177,9 +194,18 @@ public class Leviathan
         }
 
         // The ship holds still while it aims and fires the beam, so the warning stays honest.
-        if (!IsBeaming) _bobAge += seconds;
+        var lost = 0;
+        for (var i = 0; i < _definition.Engines.Length; i++)
+            if (_partHealth[FirstEngine + i] <= 0) lost++;
+
+        // Eased, so the ship does not jump when an engine dies.
+        var wanted = 1f - lost * _definition.EngineLoss;
+        _mobility = MathF.Max(wanted, _mobility - 0.3f * seconds);
+        if (lost > 0) Smoke(seconds);
+
+        if (!IsBeaming) _bobAge += seconds * _mobility;
         _position.X = MathF.Max(ParkedX, _position.X - _definition.EntrySpeed * seconds);
-        _position.Y = RestingY + MathF.Sin(_bobAge * 0.7f) * _definition.BobDistance;
+        _position.Y = RestingY + MathF.Sin(_bobAge * 0.7f) * _definition.BobDistance * _mobility;
 
         _bolts.Update(seconds, _screenWidth, _screenHeight);
         _missiles.Update(seconds, _screenWidth, _screenHeight, _homeOnPlayer);
@@ -294,6 +320,12 @@ public class Leviathan
                     DrawTexture(spriteBatch, sprites.DamagedBays[i],
                         BayBounds(i).Location.ToVector2(), scale);
 
+        if (Phase is BossPhase.Siege or BossPhase.Overload)
+            for (var i = 0; i < _definition.Engines.Length; i++)
+                if (_partHealth[FirstEngine + i] <= 0)
+                    DrawTexture(spriteBatch, sprites.DamagedEngines[i],
+                        EngineBounds(i).Location.ToVector2(), scale);
+
         DrawDrones(spriteBatch, pixel);
         if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
 
@@ -334,6 +366,18 @@ public class Leviathan
         for (var i = 0; i < 6; i++) _explosions.Add(PointOnHull(i), 24);
 
         if (Phase == BossPhase.Destroyed) Array.Clear(_drones);
+    }
+
+    // Small fires keep bursting from dead engines.
+    private void Smoke(float seconds)
+    {
+        _smoke -= seconds;
+        if (_smoke > 0) return;
+        _smoke = 0.5f;
+
+        for (var i = 0; i < _definition.Engines.Length; i++)
+            if (_partHealth[FirstEngine + i] <= 0)
+                _explosions.Add(EngineBounds(i).Center.ToVector2(), 9);
     }
 
     private void Sink(float seconds)

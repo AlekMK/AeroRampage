@@ -86,6 +86,10 @@ public class AeroRampageGame : Game
             [
                 LoadTexture("Assets.leviathan_bay1_damaged.png"),
                 LoadTexture("Assets.leviathan_bay2_damaged.png")
+            ],
+            [
+                LoadTexture("Assets.leviathan_engine1_damaged.png"),
+                LoadTexture("Assets.leviathan_engine2_damaged.png")
             ]);
     }
 

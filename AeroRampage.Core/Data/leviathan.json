@@ -16,9 +16,14 @@
   "missileTurn": 0.9,
   "droneInterval": 4,
   "missileBays": [
-    { "area": { "x": 85, "y": 49, "width": 27, "height": 19 }, "health": 105, "fireInterval": 3.2, "firstShot": 0.5 },
-    { "area": { "x": 153, "y": 49, "width": 27, "height": 19 }, "health": 105, "fireInterval": 3.2, "firstShot": 2.1 }
+    { "area": { "x": 85, "y": 49, "width": 27, "height": 19 }, "health": 75, "fireInterval": 3.2, "firstShot": 0.5 },
+    { "area": { "x": 153, "y": 49, "width": 27, "height": 19 }, "health": 75, "fireInterval": 3.2, "firstShot": 2.1 }
   ],
+  "engines": [
+    { "area": { "x": 202, "y": 26, "width": 41, "height": 17 }, "health": 30 },
+    { "area": { "x": 196, "y": 44, "width": 47, "height": 17 }, "health": 30 }
+  ],
+  "engineLoss": 0.35,
   "reactor": { "area": { "x": 123, "y": 38, "width": 19, "height": 19 }, "health": 210 },
   "overload": {
     "pause": 0.8,
