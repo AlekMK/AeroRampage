@@ -27,6 +27,7 @@ public class AeroRampageGame : Game
         new KeyboardGamePadInput(PlayerIndex.One, useKeyboard: true),
         VirtualWidth, VirtualHeight);
     private readonly int? _fixedSeed;
+    private readonly bool _startAtBoss;
     private int _seed;
     private readonly EnemyDefinition[] _enemyTypes = EnemyDefinition.LoadAll();
     private EnemyWaves _enemies = null!; // created by Restart
@@ -36,7 +37,7 @@ public class AeroRampageGame : Game
     private readonly UpgradePickups _pickups = new();
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
-    private int _nextBossAt = BossEvery;
+    private int _nextBossAt;
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
@@ -44,8 +45,10 @@ public class AeroRampageGame : Game
     private LeviathanSprites _leviathanSprites = null!;
 
     /// <param name="seed">Replays the same waves every run; random when omitted.</param>
-    public AeroRampageGame(int? seed = null)
+    /// <param name="startAtBoss">For testing: the boss arrives at once.</param>
+    public AeroRampageGame(int? seed = null, bool startAtBoss = false)
     {
+        _startAtBoss = startAtBoss;
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = VirtualWidth * 3,
@@ -71,11 +74,18 @@ public class AeroRampageGame : Game
             _enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png"));
         _leviathanSprites = new LeviathanSprites(
             LoadTexture("Assets.leviathan.png"),
+            LoadTexture("Assets.leviathan_siege.png"),
+            LoadTexture("Assets.leviathan_overload.png"),
+            LoadTexture("Assets.leviathan_destroyed.png"),
             [
                 LoadTexture("Assets.leviathan_turret1_damaged.png"),
                 LoadTexture("Assets.leviathan_turret2_damaged.png"),
                 LoadTexture("Assets.leviathan_turret3_damaged.png"),
                 LoadTexture("Assets.leviathan_turret4_damaged.png")
+            ],
+            [
+                LoadTexture("Assets.leviathan_bay1_damaged.png"),
+                LoadTexture("Assets.leviathan_bay2_damaged.png")
             ]);
     }
 
@@ -118,7 +128,7 @@ public class AeroRampageGame : Game
         _player.ResolveHits(_hitByBullet);
         if (_pickups.TryCollect(_player.Bounds)) _player.UpgradeWeapon();
 
-        if (_boss is { HasLeft: true })
+        if (_boss is { IsGone: true })
         {
             _boss = null;
             AddScore(BossBonus);
@@ -134,7 +144,7 @@ public class AeroRampageGame : Game
 
     // Waves stop during a boss fight, but stragglers can still be on screen.
     private Vector2? FindTarget(Vector2 from) =>
-        _enemies.NearestAhead(from) ?? _boss?.NearestTurretAhead(from);
+        _enemies.NearestAhead(from) ?? _boss?.NearestTargetAhead(from);
 
     private bool HitByBullet(Rectangle bullet, int damage)
     {
@@ -165,7 +175,7 @@ public class AeroRampageGame : Game
         _player.Reset();
         _pickups.Reset();
         _boss = null;
-        _nextBossAt = BossEvery;
+        _nextBossAt = _startAtBoss ? 0 : BossEvery;
         _seed = _fixedSeed ?? Random.Shared.Next(100_000);
         _enemies = new EnemyWaves(_enemyTypes, VirtualWidth, VirtualHeight, _seed);
         UpdateTitle();
@@ -179,11 +189,12 @@ public class AeroRampageGame : Game
             samplerState: SamplerState.LinearClamp,
             transformMatrix: Matrix.CreateScale(RenderScale));
         _stars.Draw(_spriteBatch, _pixel);
-        _player.DrawBullets(_spriteBatch, _pixel);
 
         _enemies.Draw(_spriteBatch, _enemySprites, _pixel);
         _pickups.Draw(_spriteBatch, _pixel);
         _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel);
+        // Above the boss, so shots flying over its armour stay visible.
+        _player.DrawBullets(_spriteBatch, _pixel);
 
         _player.DrawShip(_spriteBatch, _falcon);
 

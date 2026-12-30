@@ -4,7 +4,6 @@
   "height": 72,
   "maxHealth": 600,
   "entrySpeed": 50,
-  "retreatSpeed": 80,
   "bobDistance": 55,
   "shotSpeed": 135,
   "hull": [
@@ -13,6 +12,23 @@
     { "x": 120, "y": 19, "width": 60, "height": 12 },
     { "x": 180, "y": 19, "width": 72, "height": 12 }
   ],
+  "missileSpeed": 95,
+  "missileTurn": 0.9,
+  "droneInterval": 4,
+  "missileBays": [
+    { "area": { "x": 85, "y": 49, "width": 27, "height": 19 }, "health": 105, "fireInterval": 3.2, "firstShot": 0.5 },
+    { "area": { "x": 153, "y": 49, "width": 27, "height": 19 }, "health": 105, "fireInterval": 3.2, "firstShot": 2.1 }
+  ],
+  "reactor": { "area": { "x": 123, "y": 38, "width": 19, "height": 19 }, "health": 210 },
+  "overload": {
+    "pause": 0.8,
+    "burstSpreadDegrees": [ -12, 0, 12 ],
+    "beamWarning": 1.1,
+    "beamSeconds": 0.7,
+    "waveWarning": 1.2,
+    "waveShots": 26,
+    "waveSpeed": 80
+  },
   "turrets": [
     {
       "area": { "x": 41, "y": 21, "width": 31, "height": 11 },

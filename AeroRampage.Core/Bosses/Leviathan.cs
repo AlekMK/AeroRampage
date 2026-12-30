@@ -1,34 +1,71 @@
 using System;
+using AeroRampage.Effects;
+using AeroRampage.Players;
 using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage.Bosses;
 
-/// <summary>Textures used to draw LEVIATHAN.</summary>
-public sealed record LeviathanSprites(Texture2D Hull, Texture2D[] DamagedTurrets);
+public enum BossPhase { Assault, Siege, Overload, Destroyed }
 
 /// <summary>
-/// Phase 1 of LEVIATHAN: four turrets that can be destroyed. The hull absorbs shots.
-/// With all turrets gone it retreats; phases 2 and 3 are not built yet.
+/// Textures used to draw LEVIATHAN: one hull per phase, plus damaged pictures of the turrets
+/// (Assault) and missile bays (Siege). All share one scale.
+/// </summary>
+public sealed record LeviathanSprites(
+    Texture2D Assault, Texture2D Siege, Texture2D Overload, Texture2D Destroyed,
+    Texture2D[] DamagedTurrets, Texture2D[] DamagedBays);
+
+/// <summary>
+/// The Stage 1 boss. Each phase ends when its weak points are destroyed: the turrets (Assault),
+/// then the missile bays (Siege), then the reactor (Overload).
 /// </summary>
 public class Leviathan
 {
-    private const int ShotSize = 5;
-    private const int MaxShots = 64;
+    private enum Attack { Bolts, Beam, Wave }
+
     private const float MuzzleLength = 16f;
+    private const float PhaseShieldSeconds = 1.5f; // no damage or attacks between phases
+    private const float WreckSeconds = 4f;
+    private const float BurstGap = 0.35f;
+    private const int Bursts = 3;
+    private const int MaxDrones = 3;
+    private const int DroneHealth = 2;
+    private const float DroneSpeed = 70f;
+    private const float DroneClimb = 30f;
 
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
     private readonly int _screenHeight;
-    private readonly BulletPool _shots = new(MaxShots, ShotSize, ShotSize);
-    private readonly Func<Rectangle, int, bool> _touches;
-    private readonly int[] _turretHealth;
+
+    // Weak points: turrets first, then missile bays, then the reactor.
+    private readonly (Area Area, BossPhase Phase)[] _parts;
+    private readonly int[] _partHealth;
     private readonly float[] _cooldowns;
+
+    private readonly BulletPool _bolts = new(64, 5, 5);
+    private readonly BulletPool _missiles = new(32, 7, 4);
+    private readonly BulletPool _wave = new(64, 6, 6);
+    private readonly (Vector2 Position, int Health)[] _drones = new (Vector2, int)[MaxDrones];
+    private readonly Explosions _explosions = new();
+    private readonly Func<Rectangle, int, bool> _touches;
+    private readonly Func<Vector2, Vector2?> _homeOnPlayer;
+
     private Vector2 _position;
     private Vector2 _target;
     private Rectangle _touchArea;
-    private float _age;
+    private float _bobAge;
+    private float _shield;
+    private float _droneCooldown = 1.5f;
+    private float _wreckAge;
+    private float _fallSpeed;
+    private float _nextBurst;
+    private int _wreckBursts;
+
+    private Attack _attack;
+    private float _attackClock; // counts up from the start of the current Overload attack
+    private int _burstsFired;
 
     public Leviathan(LeviathanDefinition definition, int screenWidth, int screenHeight)
     {
@@ -38,102 +75,191 @@ public class Leviathan
         _position = new Vector2(screenWidth, RestingY);
         _target = new Vector2(0, screenHeight / 2f);
         _touches = (area, _) => area.Intersects(_touchArea);
+        // A missile only follows while the player is still ahead of it, so none can circle forever.
+        _homeOnPlayer = from => _target.X < from.X ? _target : null;
 
-        _turretHealth = new int[definition.Turrets.Length];
-        _cooldowns = new float[definition.Turrets.Length];
-        for (var i = 0; i < definition.Turrets.Length; i++)
+        var turrets = definition.Turrets.Length;
+        var count = turrets + definition.MissileBays.Length + 1;
+        _parts = new (Area, BossPhase)[count];
+        _partHealth = new int[count];
+        _cooldowns = new float[count];
+
+        for (var i = 0; i < turrets; i++)
         {
-            _turretHealth[i] = definition.Turrets[i].Health;
-            _cooldowns[i] = definition.Turrets[i].FirstShot;
+            var turret = definition.Turrets[i];
+            _parts[i] = (turret.Area, BossPhase.Assault);
+            _partHealth[i] = turret.Health;
+            _cooldowns[i] = turret.FirstShot;
         }
+
+        for (var i = 0; i < definition.MissileBays.Length; i++)
+        {
+            var bay = definition.MissileBays[i];
+            _parts[turrets + i] = (bay.Area, BossPhase.Siege);
+            _partHealth[turrets + i] = bay.Health;
+            _cooldowns[turrets + i] = bay.FirstShot;
+        }
+
+        _parts[count - 1] = (definition.Reactor.Area, BossPhase.Overload);
+        _partHealth[count - 1] = definition.Reactor.Health;
 
         Health = definition.MaxHealth;
     }
 
-    /// <summary>Whole-boss health; only damage to components lowers it.</summary>
+    public BossPhase Phase { get; private set; }
+
+    /// <summary>Whole-boss health; only damage to weak points lowers it.</summary>
     public int Health { get; private set; }
-    public int ShotCount => _shots.Count;
-    public bool IsRetreating => Array.TrueForAll(_turretHealth, health => health <= 0);
-    public bool HasLeft => IsRetreating && _position.X >= _screenWidth;
+
+    /// <summary>Projectiles of all kinds in flight.</summary>
+    public int ShotCount => _bolts.Count + _missiles.Count + _wave.Count;
+
+    public int DroneCount
+    {
+        get
+        {
+            var count = 0;
+            foreach (var drone in _drones)
+                if (drone.Health > 0) count++;
+            return count;
+        }
+    }
+
+    /// <summary>True once the wreck has finished falling.</summary>
+    public bool IsGone => Phase == BossPhase.Destroyed && _wreckAge >= WreckSeconds;
 
     private float RestingY => (_screenHeight - _definition.Height) / 2f;
     private float ParkedX => _screenWidth - _definition.Width - 6;
+    private bool HasArrived => _position.X <= ParkedX;
+    private bool IsBeaming =>
+        Phase == BossPhase.Overload && _attack == Attack.Beam && _shield <= 0;
+    private Vector2 ReactorCenter => OnScreen(_definition.Reactor.Area).Center.ToVector2();
 
     /// <summary>Where a turret is on screen right now.</summary>
     public Rectangle TurretBounds(int index) => OnScreen(_definition.Turrets[index].Area);
 
-    /// <summary>The closest working turret to the right of the point, if any.</summary>
-    public Vector2? NearestTurretAhead(Vector2 from)
+    public Rectangle BayBounds(int index) => OnScreen(_definition.MissileBays[index].Area);
+
+    public Rectangle ReactorBounds => OnScreen(_definition.Reactor.Area);
+
+    /// <summary>The closest thing worth shooting to the right of the point, if any.</summary>
+    public Vector2? NearestTargetAhead(Vector2 from)
     {
         Vector2? nearest = null;
-        for (var i = 0; i < _turretHealth.Length; i++)
-        {
-            var center = TurretBounds(i).Center.ToVector2();
-            if (_turretHealth[i] <= 0 || center.X <= from.X || center.X >= _screenWidth) continue;
-            if (nearest is null ||
-                Vector2.DistanceSquared(from, center) < Vector2.DistanceSquared(from, nearest.Value))
-                nearest = center;
-        }
+        for (var i = 0; i < _parts.Length; i++)
+            if (IsTarget(i))
+                Consider(OnScreen(_parts[i].Area).Center.ToVector2());
+
+        foreach (var drone in _drones)
+            if (drone.Health > 0)
+                Consider(drone.Position);
 
         return nearest;
+
+        void Consider(Vector2 point)
+        {
+            if (point.X <= from.X || point.X >= _screenWidth) return;
+            if (nearest is null ||
+                Vector2.DistanceSquared(from, point) < Vector2.DistanceSquared(from, nearest.Value))
+                nearest = point;
+        }
     }
 
     public void Update(float seconds, Vector2 target)
     {
-        _age += seconds;
         _target = target;
-        _position.X = IsRetreating
-            ? _position.X + _definition.RetreatSpeed * seconds
-            : MathF.Max(ParkedX, _position.X - _definition.EntrySpeed * seconds);
-        _position.Y = RestingY + MathF.Sin(_age * 0.7f) * _definition.BobDistance;
+        _explosions.Update(seconds);
 
-        _shots.Update(seconds, _screenWidth, _screenHeight);
-
-        // Turrets open fire once the boss has fully arrived.
-        if (IsRetreating || _position.X > ParkedX) return;
-
-        for (var i = 0; i < _cooldowns.Length; i++)
+        if (Phase == BossPhase.Destroyed)
         {
-            if (_turretHealth[i] <= 0) continue;
+            Sink(seconds);
+            return;
+        }
 
-            _cooldowns[i] -= seconds;
-            if (_cooldowns[i] > 0) continue;
+        // The ship holds still while it aims and fires the beam, so the warning stays honest.
+        if (!IsBeaming) _bobAge += seconds;
+        _position.X = MathF.Max(ParkedX, _position.X - _definition.EntrySpeed * seconds);
+        _position.Y = RestingY + MathF.Sin(_bobAge * 0.7f) * _definition.BobDistance;
 
-            _cooldowns[i] = _definition.Turrets[i].FireInterval;
-            Fire(_definition.Turrets[i]);
+        _bolts.Update(seconds, _screenWidth, _screenHeight);
+        _missiles.Update(seconds, _screenWidth, _screenHeight, _homeOnPlayer);
+        _wave.Update(seconds, _screenWidth, _screenHeight);
+        UpdateDrones(seconds);
+
+        _shield -= seconds;
+        if (!HasArrived || _shield > 0) return;
+
+        switch (Phase)
+        {
+            case BossPhase.Assault: FireTurrets(seconds); break;
+            case BossPhase.Siege: FireMissiles(seconds); LaunchDrones(seconds); break;
+            case BossPhase.Overload: Overload(seconds); break;
         }
     }
 
     /// <summary>Returns true if the boss stopped the bullet, whether or not it did damage.</summary>
     public bool TryHit(Rectangle bullet, int damage)
     {
-        if (IsRetreating) return false;
+        if (Phase == BossPhase.Destroyed) return false;
 
-        for (var i = 0; i < _turretHealth.Length; i++)
+        for (var i = 0; i < _drones.Length; i++)
         {
-            if (_turretHealth[i] <= 0 || !TurretBounds(i).Intersects(bullet)) continue;
+            if (_drones[i].Health <= 0 || !DroneBounds(i).Intersects(bullet)) continue;
 
-            var dealt = Math.Min(damage, _turretHealth[i]);
-            _turretHealth[i] -= dealt;
-            Health -= dealt;
+            _drones[i].Health -= damage;
+            if (_drones[i].Health <= 0) _explosions.Add(_drones[i].Position, 14);
             return true;
         }
 
-        return TouchesHull(bullet);
+        var inLine = false;
+        for (var i = 0; i < _parts.Length; i++)
+        {
+            if (!IsTarget(i)) continue;
+
+            var bounds = OnScreen(_parts[i].Area);
+            if (bounds.Intersects(bullet))
+            {
+                if (_shield <= 0) Damage(i, damage);
+                return true;
+            }
+
+            inLine |= bullet.Right <= bounds.Right &&
+                      bullet.Bottom > bounds.Top && bullet.Top < bounds.Bottom;
+        }
+
+        // Shots lined up with an open weak point pass over the armour in front of it.
+        return !inLine && TouchesHull(bullet);
     }
 
-    /// <summary>True if the area touches the boss or one of its shots.</summary>
+    /// <summary>True if the area touches the boss, a drone or one of its attacks.</summary>
     public bool Hurts(Rectangle area)
     {
+        if (Phase == BossPhase.Destroyed) return false;
+
         _touchArea = area;
-        var before = _shots.Count;
-        _shots.ResolveHits(_touches);
-        if (_shots.Count < before) return true;
+        var before = ShotCount;
+        _bolts.ResolveHits(_touches);
+        _missiles.ResolveHits(_touches);
+        _wave.ResolveHits(_touches);
+        if (ShotCount < before) return true;
+
+        for (var i = 0; i < _drones.Length; i++)
+        {
+            if (_drones[i].Health <= 0 || !DroneBounds(i).Intersects(area)) continue;
+
+            _drones[i].Health = 0;
+            _explosions.Add(_drones[i].Position, 14);
+            return true;
+        }
+
+        if (IsBeaming && _attackClock >= _definition.Overload.BeamWarning &&
+            BeamBounds().Intersects(area))
+            return true;
 
         if (TouchesHull(area)) return true;
 
-        for (var i = 0; i < _turretHealth.Length; i++)
-            if (_turretHealth[i] > 0 && TurretBounds(i).Intersects(area))
+        for (var i = 0; i < _parts.Length; i++)
+            if (IsTarget(i) && OnScreen(_parts[i].Area).Intersects(area))
                 return true;
 
         return false;
@@ -141,18 +267,256 @@ public class Leviathan
 
     public void Draw(SpriteBatch spriteBatch, LeviathanSprites sprites, Texture2D pixel)
     {
-        var scale = _definition.Width / (float)sprites.Hull.Width;
-        spriteBatch.Draw(sprites.Hull, _position, null, Color.White, 0f, Vector2.Zero,
-            scale, SpriteEffects.None, 0f);
+        var scale = _definition.Width / (float)sprites.Assault.Width;
+        var hull = Phase switch
+        {
+            BossPhase.Assault => sprites.Assault,
+            BossPhase.Siege => sprites.Siege,
+            BossPhase.Overload => sprites.Overload,
+            _ => sprites.Destroyed
+        };
+        // The wreck picture is taller (smoke above), so it is lined up by its bottom part.
+        var lift = Phase == BossPhase.Destroyed ? (hull.Height - sprites.Assault.Height) * scale : 0;
+        lift = MathF.Min(lift, 20);
+        DrawTexture(spriteBatch, hull, _position - new Vector2(0, lift), scale);
 
-        // The turrets are painted on the hull; a destroyed one gets its damaged picture on top.
-        for (var i = 0; i < _turretHealth.Length; i++)
-            if (_turretHealth[i] <= 0)
-                spriteBatch.Draw(sprites.DamagedTurrets[i], TurretBounds(i).Location.ToVector2(),
-                    null, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+        // Weak points are painted on the hull; a destroyed one gets its damaged picture on top.
+        var turrets = _definition.Turrets.Length;
+        if (Phase == BossPhase.Assault)
+            for (var i = 0; i < turrets; i++)
+                if (_partHealth[i] <= 0)
+                    DrawTexture(spriteBatch, sprites.DamagedTurrets[i],
+                        TurretBounds(i).Location.ToVector2(), scale);
 
-        _shots.Draw(spriteBatch, pixel, Color.OrangeRed);
+        if (Phase == BossPhase.Siege)
+            for (var i = 0; i < _definition.MissileBays.Length; i++)
+                if (_partHealth[turrets + i] <= 0)
+                    DrawTexture(spriteBatch, sprites.DamagedBays[i],
+                        BayBounds(i).Location.ToVector2(), scale);
+
+        DrawDrones(spriteBatch, pixel);
+        if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
+
+        _bolts.Draw(spriteBatch, pixel, Color.OrangeRed);
+        _missiles.Draw(spriteBatch, pixel, Color.Gold);
+        _wave.Draw(spriteBatch, pixel, Color.Crimson);
+        _explosions.Draw(spriteBatch, pixel);
         DrawHealthBar(spriteBatch, pixel);
+    }
+
+    private bool IsTarget(int part) => _parts[part].Phase == Phase && _partHealth[part] > 0;
+
+    private void Damage(int part, int damage)
+    {
+        var dealt = Math.Min(damage, _partHealth[part]);
+        _partHealth[part] -= dealt;
+        Health -= dealt;
+        if (_partHealth[part] > 0) return;
+
+        _explosions.Add(OnScreen(_parts[part].Area).Center.ToVector2(), 28);
+        for (var i = 0; i < _parts.Length; i++)
+            if (IsTarget(i))
+                return;
+
+        NextPhase();
+    }
+
+    private void NextPhase()
+    {
+        Phase++;
+        _shield = PhaseShieldSeconds;
+        _attack = Attack.Bolts;
+        _attackClock = 0;
+        _burstsFired = 0;
+        _bolts.Clear();
+        _missiles.Clear();
+        _wave.Clear();
+        for (var i = 0; i < 6; i++) _explosions.Add(PointOnHull(i), 24);
+
+        if (Phase == BossPhase.Destroyed) Array.Clear(_drones);
+    }
+
+    private void Sink(float seconds)
+    {
+        _wreckAge += seconds;
+        _fallSpeed += 35f * seconds;
+        _position += new Vector2(12f, _fallSpeed) * seconds;
+
+        _nextBurst -= seconds;
+        if (_nextBurst > 0) return;
+        _nextBurst = 0.12f;
+        _explosions.Add(PointOnHull(_wreckBursts++), 30);
+    }
+
+    // Spreads explosions over the ship in a fixed but scattered order.
+    private Vector2 PointOnHull(int index) => _position + new Vector2(
+        20 + index * 83 % (_definition.Width - 40),
+        15 + index * 29 % (_definition.Height - 30));
+
+    private void FireTurrets(float seconds)
+    {
+        for (var i = 0; i < _definition.Turrets.Length; i++)
+        {
+            if (_partHealth[i] <= 0) continue;
+
+            _cooldowns[i] -= seconds;
+            if (_cooldowns[i] > 0) continue;
+
+            var turret = _definition.Turrets[i];
+            _cooldowns[i] = turret.FireInterval;
+            FireAimed(_position + new Vector2(turret.Pivot.X, turret.Pivot.Y),
+                turret.SpreadDegrees, MuzzleLength);
+        }
+    }
+
+    private void FireAimed(Vector2 from, float[] spreadDegrees, float muzzle)
+    {
+        var aim = _target - from;
+        if (aim == Vector2.Zero) return;
+
+        var angle = MathF.Atan2(aim.Y, aim.X);
+        foreach (var spread in spreadDegrees)
+        {
+            var direction = Direction(angle + MathHelper.ToRadians(spread));
+            _bolts.Add(from + direction * muzzle, direction * _definition.ShotSpeed, 1);
+        }
+    }
+
+    private void FireMissiles(float seconds)
+    {
+        var turrets = _definition.Turrets.Length;
+        for (var i = 0; i < _definition.MissileBays.Length; i++)
+        {
+            if (_partHealth[turrets + i] <= 0) continue;
+
+            _cooldowns[turrets + i] -= seconds;
+            if (_cooldowns[turrets + i] > 0) continue;
+
+            var bay = _definition.MissileBays[i];
+            _cooldowns[turrets + i] = bay.FireInterval;
+            var from = BayBounds(i).Center.ToVector2();
+            // Three missiles fan out to the left, then curve towards the player.
+            for (var angle = 145; angle <= 215; angle += 35)
+                _missiles.Add(from, Direction(MathHelper.ToRadians(angle)) * _definition.MissileSpeed,
+                    1, _definition.MissileTurn);
+        }
+    }
+
+    private void LaunchDrones(float seconds)
+    {
+        _droneCooldown -= seconds;
+        if (_droneCooldown > 0) return;
+        _droneCooldown = _definition.DroneInterval;
+
+        for (var i = 0; i < _drones.Length; i++)
+        {
+            if (_drones[i].Health > 0) continue;
+
+            _drones[i] = (_position + new Vector2(60, _definition.Height), DroneHealth);
+            return;
+        }
+    }
+
+    private void UpdateDrones(float seconds)
+    {
+        for (var i = 0; i < _drones.Length; i++)
+        {
+            if (_drones[i].Health <= 0) continue;
+
+            var position = _drones[i].Position;
+            position.X -= DroneSpeed * seconds;
+            position.Y += Math.Clamp(
+                _target.Y - position.Y, -DroneClimb * seconds, DroneClimb * seconds);
+            _drones[i].Position = position;
+            if (position.X < -12) _drones[i].Health = 0;
+        }
+    }
+
+    // Overload repeats three attacks: aimed bursts, the beam, then the Crimson Wave.
+    private void Overload(float seconds)
+    {
+        var values = _definition.Overload;
+        _attackClock += seconds;
+
+        switch (_attack)
+        {
+            case Attack.Bolts:
+                if (_burstsFired < Bursts && _attackClock >= values.Pause + _burstsFired * BurstGap)
+                {
+                    FireAimed(ReactorCenter, values.BurstSpreadDegrees, 0);
+                    _burstsFired++;
+                }
+
+                if (_burstsFired == Bursts) StartAttack(Attack.Beam);
+                break;
+
+            case Attack.Beam:
+                if (_attackClock >= values.BeamWarning + values.BeamSeconds)
+                    StartAttack(Attack.Wave);
+                break;
+
+            case Attack.Wave:
+                if (_attackClock < values.WaveWarning) break;
+
+                for (var i = 0; i < values.WaveShots; i++)
+                    _wave.Add(ReactorCenter,
+                        Direction(MathHelper.TwoPi * i / values.WaveShots) * values.WaveSpeed, 1);
+                StartAttack(Attack.Bolts);
+                break;
+        }
+    }
+
+    private void StartAttack(Attack attack)
+    {
+        _attack = attack;
+        _attackClock = 0;
+        _burstsFired = 0;
+    }
+
+    private Rectangle BeamBounds()
+    {
+        var center = ReactorCenter;
+        return new Rectangle(0, (int)center.Y - 6, (int)center.X, 12);
+    }
+
+    private void DrawOverload(SpriteBatch spriteBatch, Texture2D pixel)
+    {
+        var values = _definition.Overload;
+        var blink = (int)(_attackClock * 12) % 2 == 0;
+
+        if (_attack == Attack.Beam)
+        {
+            var beam = BeamBounds();
+            if (_attackClock < values.BeamWarning)
+            {
+                if (blink)
+                    spriteBatch.Draw(pixel, new Rectangle(0, beam.Center.Y, beam.Width, 1), Color.Red);
+                return;
+            }
+
+            spriteBatch.Draw(pixel, beam, Color.OrangeRed * 0.85f);
+            spriteBatch.Draw(pixel, new Rectangle(0, beam.Y + 4, beam.Width, 4), Color.White);
+        }
+        else if (_attack == Attack.Wave && blink)
+        {
+            // A growing square over the reactor warns of the wave.
+            var size = 8 + 30 * _attackClock / values.WaveWarning;
+            spriteBatch.Draw(pixel, ReactorCenter, null, Color.Crimson * 0.7f, MathHelper.PiOver4,
+                new Vector2(0.5f), size, SpriteEffects.None, 0f);
+        }
+    }
+
+    private void DrawDrones(SpriteBatch spriteBatch, Texture2D pixel)
+    {
+        // Placeholder shapes until there is drone art.
+        for (var i = 0; i < _drones.Length; i++)
+        {
+            if (_drones[i].Health <= 0) continue;
+
+            var bounds = DroneBounds(i);
+            spriteBatch.Draw(pixel, bounds, Color.SlateGray);
+            spriteBatch.Draw(pixel, new Rectangle(bounds.X + 2, bounds.Y + 3, 3, 3), Color.Red);
+        }
     }
 
     private void DrawHealthBar(SpriteBatch spriteBatch, Texture2D pixel)
@@ -162,26 +526,20 @@ public class Leviathan
         spriteBatch.Draw(pixel, new Rectangle(left, 8, width, 6), Color.DimGray);
         spriteBatch.Draw(pixel,
             new Rectangle(left, 8, width * Health / _definition.MaxHealth, 6), Color.Red);
+        // Marks where the next phases begin.
+        spriteBatch.Draw(pixel, new Rectangle(left + width * 35 / 100, 7, 1, 8), Color.White);
+        spriteBatch.Draw(pixel, new Rectangle(left + width * 70 / 100, 7, 1, 8), Color.White);
     }
 
-    private void Fire(TurretDefinition turret)
-    {
-        var pivot = PivotOf(turret);
-        var aim = _target - pivot;
-        if (aim == Vector2.Zero) return;
-        aim.Normalize();
+    private static void DrawTexture(
+        SpriteBatch spriteBatch, Texture2D texture, Vector2 position, float scale) =>
+        spriteBatch.Draw(texture, position, null, Color.White, 0f, Vector2.Zero, scale,
+            SpriteEffects.None, 0f);
 
-        var angle = MathF.Atan2(aim.Y, aim.X);
-        foreach (var spread in turret.SpreadDegrees)
-        {
-            var radians = angle + MathHelper.ToRadians(spread);
-            var direction = new Vector2(MathF.Cos(radians), MathF.Sin(radians));
-            _shots.Add(pivot + direction * MuzzleLength, direction * _definition.ShotSpeed, 1);
-        }
-    }
+    private static Vector2 Direction(float radians) => new(MathF.Cos(radians), MathF.Sin(radians));
 
-    private Vector2 PivotOf(TurretDefinition turret) =>
-        _position + new Vector2(turret.Pivot.X, turret.Pivot.Y);
+    private Rectangle DroneBounds(int index) => new(
+        (int)_drones[index].Position.X - 6, (int)_drones[index].Position.Y - 5, 12, 10);
 
     private bool TouchesHull(Rectangle area)
     {
@@ -192,6 +550,6 @@ public class Leviathan
         return false;
     }
 
-    private Rectangle OnScreen(Players.Area area) => new(
+    private Rectangle OnScreen(Area area) => new(
         (int)_position.X + area.X, (int)_position.Y + area.Y, area.Width, area.Height);
 }

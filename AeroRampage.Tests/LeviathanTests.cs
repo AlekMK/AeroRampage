@@ -9,28 +9,43 @@ public class LeviathanTests
     private readonly LeviathanDefinition _data = LeviathanDefinition.Load();
     private readonly Vector2 _target = new(40, 135);
 
+    private void Run(Leviathan boss, float time)
+    {
+        // Small steps, like the game loop.
+        for (var i = 0; i < time * 60; i++) boss.Update(1 / 60f, _target);
+    }
+
     private Leviathan Arrive()
     {
         var boss = new Leviathan(_data, 480, 270);
-        // Long enough to fly in, in small steps like the game loop.
-        for (var i = 0; i < 60 * 6; i++) boss.Update(1 / 60f, _target);
+        Run(boss, 6);
         return boss;
     }
 
-    private static void Destroy(Leviathan boss, int turret) =>
-        boss.TryHit(boss.TurretBounds(turret), 10_000);
-
-    private void DestroyAll(Leviathan boss)
+    private Leviathan ReachSiege()
     {
-        for (var i = 0; i < _data.Turrets.Length; i++) Destroy(boss, i);
+        var boss = Arrive();
+        for (var i = 0; i < _data.Turrets.Length; i++) boss.TryHit(boss.TurretBounds(i), 10_000);
+        Run(boss, 2); // the pause between phases
+        return boss;
     }
+
+    private Leviathan ReachOverload()
+    {
+        var boss = ReachSiege();
+        for (var i = 0; i < _data.MissileBays.Length; i++) boss.TryHit(boss.BayBounds(i), 10_000);
+        Run(boss, 2);
+        return boss;
+    }
+
+    [Fact]
+    public void Turrets_fire_once_the_boss_has_arrived() => Assert.True(Arrive().ShotCount > 0);
 
     [Fact]
     public void Hull_stops_bullets_without_taking_damage()
     {
         var boss = Arrive();
         var turret = boss.TurretBounds(0);
-        // The reactor area, well below and behind the upper turret.
         var hull = new Rectangle(turret.X + 60, turret.Y + 30, 4, 4);
 
         Assert.True(boss.TryHit(hull, 5));
@@ -38,43 +53,75 @@ public class LeviathanTests
     }
 
     [Fact]
-    public void Each_turret_can_be_damaged()
+    public void Destroying_all_turrets_starts_the_siege_at_70_percent()
     {
-        var boss = Arrive();
+        var boss = ReachSiege();
 
-        for (var i = 0; i < _data.Turrets.Length; i++)
-        {
-            var before = boss.Health;
-            Destroy(boss, i);
-            Assert.Equal(before - _data.Turrets[i].Health, boss.Health);
-        }
-
-        Assert.True(boss.IsRetreating);
-    }
-
-    [Fact]
-    public void Destroying_all_turrets_ends_phase_one_at_70_percent()
-    {
-        var boss = Arrive();
-
-        DestroyAll(boss);
-
+        Assert.Equal(BossPhase.Siege, boss.Phase);
         Assert.Equal(_data.MaxHealth * 7 / 10, boss.Health);
     }
 
     [Fact]
-    public void Destroyed_turrets_stop_firing()
+    public void Siege_fires_missiles_and_launches_drones()
     {
-        var boss = Arrive();
-        DestroyAll(boss);
+        var boss = ReachSiege();
+        Run(boss, 1);
 
-        // Old shots fly off and no new ones appear.
-        for (var i = 0; i < 60 * 8; i++) boss.Update(1 / 60f, _target);
-
-        Assert.Equal(0, boss.ShotCount);
-        Assert.True(boss.HasLeft);
+        Assert.True(boss.ShotCount > 0);
+        Assert.True(boss.DroneCount > 0);
     }
 
     [Fact]
-    public void Turrets_fire_once_the_boss_has_arrived() => Assert.True(Arrive().ShotCount > 0);
+    public void Shots_lined_up_with_an_open_bay_pass_over_the_armour()
+    {
+        var boss = ReachSiege();
+        var bay = boss.BayBounds(0);
+        var atTheNose = new Rectangle(bay.X - 60, bay.Y + 2, 8, 2);
+
+        Assert.False(boss.TryHit(atTheNose, 1));
+    }
+
+    [Fact]
+    public void Destroying_the_bays_starts_overload_at_35_percent()
+    {
+        var boss = ReachOverload();
+
+        Assert.Equal(BossPhase.Overload, boss.Phase);
+        Assert.Equal(_data.MaxHealth * 35 / 100, boss.Health);
+    }
+
+    [Fact]
+    public void Reactor_cannot_be_damaged_before_overload()
+    {
+        var boss = ReachSiege();
+        var health = boss.Health;
+
+        boss.TryHit(boss.ReactorBounds, 10_000);
+
+        Assert.Equal(health, boss.Health);
+    }
+
+    [Fact]
+    public void Overload_attacks()
+    {
+        var boss = ReachOverload();
+        Run(boss, 1);
+
+        Assert.True(boss.ShotCount > 0);
+    }
+
+    [Fact]
+    public void Destroying_the_reactor_wrecks_the_boss()
+    {
+        var boss = ReachOverload();
+
+        boss.TryHit(boss.ReactorBounds, 10_000);
+
+        Assert.Equal(BossPhase.Destroyed, boss.Phase);
+        Assert.Equal(0, boss.Health);
+        Assert.Equal(0, boss.ShotCount);
+        Assert.False(boss.IsGone);
+        Run(boss, 5);
+        Assert.True(boss.IsGone);
+    }
 }
