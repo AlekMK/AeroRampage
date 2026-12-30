@@ -1,6 +1,7 @@
 using System;
 using AeroRampage.Bosses;
 using AeroRampage.Data;
+using AeroRampage.Effects;
 using AeroRampage.Enemies;
 using AeroRampage.Input;
 using AeroRampage.Players;
@@ -23,6 +24,11 @@ public class AeroRampageGame : Game
     private readonly GraphicsDeviceManager _graphics;
     private readonly StageDefinition _stage = StageDefinition.LoadStage1();
     private Stage1Background _background = null!;
+    private Particles _particles = null!; // created by Restart
+    private GroundBases _bases = null!;   // created by Restart
+    private Texture2D[] _baseSprites = null!;
+    private EffectArt _effects = null!;
+    private int _section;
     private bool _stageClear;
     private readonly Player _player = new(
         AircraftDefinition.LoadFalcon(),
@@ -72,6 +78,9 @@ public class AeroRampageGame : Game
         _pixel.SetData(new[] { Color.White });
         _background = new Stage1Background(
             GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight);
+        _effects = new EffectArt(GraphicsDevice);
+        _baseSprites = Array.ConvertAll(
+            _stage.Bases, item => LoadTexture($"Assets.{item.Sprite}.png"));
         _falcon = LoadTexture("Assets.falcon.png");
         _enemySprites = Array.ConvertAll(
             _enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png"));
@@ -110,6 +119,7 @@ public class AeroRampageGame : Game
 
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         _background.Update(seconds);
+        _particles.Update(seconds); // keeps burning after the game ends
 
         // Game over or stage clear: the action freezes until the player restarts.
         if (!_player.IsAlive || _stageClear)
@@ -121,13 +131,22 @@ public class AeroRampageGame : Game
 
         _player.Update(seconds, _findTarget);
         // The boss comes once every wave has flown past or been shot down.
-        var wavesDone = _enemies.WavesSpawned >= _stage.Waves;
+        var wavesDone = _enemies.AllSpawned;
         if (_boss is null && (_startAtBoss || (wavesDone && _enemies.Count == 0)))
-            _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight);
+            _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight, _particles);
 
         // No new waves during a boss fight or after the last one.
         _enemies.Update(seconds, _player.Center, spawning: _boss is null && !wavesDone);
         _boss?.Update(seconds, _player.Center);
+        _bases.Update(seconds, _player.Center,
+            armed: _boss is null && _enemies.Section >= _stage.BasesFireFromSection);
+
+        // Each new section patches the ship up a little.
+        if (_enemies.Section != _section)
+        {
+            _section = _enemies.Section;
+            _player.Repair();
+        }
         _pickups.Update(seconds);
         CheckCollisions();
 
@@ -149,18 +168,29 @@ public class AeroRampageGame : Game
         // The ship is safe while it blinks after a crash.
         if (_player.IsSafe) return;
 
-        if (_enemies.Hurts(_player.Bounds) || (_boss?.Hurts(_player.Bounds) ?? false))
+        if (_enemies.Hurts(_player.Bounds) || _bases.Hurts(_player.Bounds) ||
+            (_boss?.Hurts(_player.Bounds) ?? false))
+        {
             _player.TakeHit();
+            _particles.Explode(_player.Center, _player.IsAlive ? 12 : 30);
+        }
     }
 
     // Waves stop during a boss fight, but stragglers can still be on screen.
     private Vector2? FindTarget(Vector2 from) =>
-        _enemies.NearestAhead(from) ?? _boss?.NearestTargetAhead(from);
+        _enemies.NearestAhead(from) ?? _boss?.NearestTargetAhead(from) ??
+        _bases.NearestAhead(from);
 
     private bool HitByBullet(Rectangle bullet, int damage)
     {
         if (!_enemies.TryHit(bullet, damage, out var kill))
-            return _boss?.TryHit(bullet, damage) ?? false;
+        {
+            if (_boss?.TryHit(bullet, damage) ?? false) return true;
+            if (!_bases.TryHit(bullet, damage, out var score)) return false;
+
+            if (score > 0) AddScore(score);
+            return true;
+        }
 
         if (kill is { } destroyed)
         {
@@ -188,7 +218,11 @@ public class AeroRampageGame : Game
         _boss = null;
         _stageClear = false;
         _seed = _fixedSeed ?? Random.Shared.Next(100_000);
-        _enemies = new EnemyWaves(_enemyTypes, VirtualWidth, VirtualHeight, _seed);
+        _particles = new Particles();
+        _enemies = new EnemyWaves(
+            _enemyTypes, _stage, VirtualWidth, VirtualHeight, _seed, _particles);
+        _bases = new GroundBases(_stage.Bases, VirtualWidth, VirtualHeight, _seed, _particles);
+        _section = 0;
         UpdateTitle();
     }
 
@@ -199,14 +233,15 @@ public class AeroRampageGame : Game
             samplerState: SamplerState.LinearClamp,
             transformMatrix: Matrix.CreateScale(RenderScale));
         _background.Draw(_spriteBatch);
-
-        _enemies.Draw(_spriteBatch, _enemySprites, _pixel);
+        _bases.Draw(_spriteBatch, _baseSprites);
+        _enemies.Draw(_spriteBatch, _enemySprites, _effects);
         _pickups.Draw(_spriteBatch, _pixel);
-        _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel);
+        _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel, _effects);
         // Above the boss, so shots flying over its armour stay visible.
-        _player.DrawBullets(_spriteBatch, _pixel);
-
+        _player.DrawBullets(_spriteBatch, _effects);
         _player.DrawShip(_spriteBatch, _falcon);
+        _bases.DrawShots(_spriteBatch, _effects);
+        _particles.Draw(_spriteBatch, _effects);
 
         // Health: one green block per remaining hit.
         for (var i = 0; i < _player.Health; i++)

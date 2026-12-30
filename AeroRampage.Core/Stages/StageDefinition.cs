@@ -2,24 +2,90 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AeroRampage.Data;
+using AeroRampage.Players;
 
 namespace AeroRampage.Stages;
 
-/// <summary>Waves is how many enemy waves come before the boss.</summary>
-public sealed record StageDefinition(string Name, int Waves)
+/// <summary>A stage: sections played in order, then the boss.</summary>
+public sealed record StageDefinition(
+    string Name,
+    SectionDefinition[] Sections,
+    BaseDefinition[] Bases,
+    int BasesFireFromSection = 0)
 {
+    public int TotalWaves
+    {
+        get
+        {
+            var total = 0;
+            foreach (var section in Sections) total += section.Waves;
+            return total;
+        }
+    }
+
     public static StageDefinition LoadStage1() => Parse(GameData.ReadText("Data.stage1.json"));
 
     public static StageDefinition Parse(string json)
     {
         var stage = JsonSerializer.Deserialize(json, StageJson.Default.StageDefinition);
-        if (stage is null || stage.Waves <= 0)
-            throw new InvalidDataException("Stage data needs a positive number of waves.");
+        if (stage?.Sections is not { Length: > 0 })
+            throw new InvalidDataException("Stage data needs at least one section.");
+
+        foreach (var section in stage.Sections)
+        {
+            if (section is null || section.Waves <= 0 || section.Interval <= 0 ||
+                section.Formations is not { Length: > 0 })
+                throw new InvalidDataException($"Stage '{stage.Name}' has an invalid section.");
+
+            foreach (var formation in section.Formations)
+            {
+                if (formation is not { Length: > 0 and <= 3 })
+                    throw new InvalidDataException("A formation has one to three groups.");
+
+                foreach (var group in formation)
+                    if (group is null || string.IsNullOrWhiteSpace(group.Enemy) || group.Count <= 0)
+                        throw new InvalidDataException("A group needs an enemy and a count.");
+            }
+        }
+
+        if (stage.Bases is not { Length: > 0 })
+            throw new InvalidDataException("Stage data needs buildings.");
+
+        foreach (var item in stage.Bases)
+            if (item?.Hitbox is null || string.IsNullOrWhiteSpace(item.Sprite) ||
+                item.Width <= 0 || item.Height <= 0 ||
+                (item.Weapon != BaseWeapon.None && (item.Health <= 0 || item.FireInterval <= 0 ||
+                    item.ShotSpeed <= 0 || item.Muzzle is null)))
+                throw new InvalidDataException($"Stage '{stage.Name}' has an invalid building.");
+
         return stage;
     }
 }
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+/// <summary>
+/// Waves arrive every Interval seconds; each is one formation picked by the seed. A formation
+/// with several groups is a mixed wave, the groups flying in separate lanes, top to bottom.
+/// </summary>
+public sealed record SectionDefinition(int Waves, float Interval, GroupDefinition[][] Formations);
+
+public sealed record GroupDefinition(string Enemy, int Count);
+
+public enum BaseWeapon { None, Gun, Missile }
+
+public sealed record BaseDefinition(
+    string Sprite,
+    int Width,
+    int Height,
+    Area Hitbox,
+    BaseWeapon Weapon = BaseWeapon.None,
+    int Health = 0,
+    int Score = 0,
+    float FireInterval = 0,
+    float ShotSpeed = 0,
+    Point2? Muzzle = null);
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(StageDefinition))]
 internal partial class StageJson : JsonSerializerContext
 {

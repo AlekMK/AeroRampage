@@ -1,0 +1,48 @@
+using System;
+using AeroRampage.Weapons;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace AeroRampage.Effects;
+
+/// <summary>Draws every kind of projectile, turned the way it is flying.</summary>
+public static class ShotPainter
+{
+    /// <summary>A glowing shot: a coloured halo around a white-hot core.</summary>
+    public static void Glowing(
+        SpriteBatch spriteBatch, EffectArt art, BulletPool shots, Vector2 size, Color color)
+    {
+        for (var i = 0; i < shots.Count; i++)
+        {
+            var (center, angle) = Placement(shots, i);
+            Particles.Stamp(spriteBatch, art.Glow, center, size * 2f, angle, Particles.Add(color, 0.9f));
+            Particles.Stamp(spriteBatch, art.Core, center, size, angle, color);
+            Particles.Stamp(spriteBatch, art.Core, center, size * 0.55f, angle, Color.White);
+        }
+    }
+
+    public static void Missiles(SpriteBatch spriteBatch, EffectArt art, BulletPool shots)
+    {
+        for (var i = 0; i < shots.Count; i++)
+        {
+            var (center, angle) = Placement(shots, i);
+            var back = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * -9f;
+            Particles.Stamp(spriteBatch, art.Glow, center + back, new Vector2(12, 7), angle,
+                Particles.Add(Color.Orange, 1f));
+            Particles.Stamp(spriteBatch, art.Missile, center, new Vector2(16, 6), angle, Color.White);
+        }
+    }
+
+    /// <summary>Leaves a puff of smoke behind each missile; call a few times a second.</summary>
+    public static void Trail(Particles particles, BulletPool shots)
+    {
+        for (var i = 0; i < shots.Count; i++)
+        {
+            var (center, angle) = Placement(shots, i);
+            particles.Smoke(center - new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 10f, 5f);
+        }
+    }
+
+    private static (Vector2 Center, float Angle) Placement(BulletPool shots, int index) =>
+        (shots.AreaOf(index).Center.ToVector2(), shots.AngleOf(index));
+}

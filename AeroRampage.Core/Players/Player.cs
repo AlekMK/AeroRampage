@@ -1,4 +1,5 @@
 using System;
+using AeroRampage.Effects;
 using AeroRampage.Input;
 using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
@@ -83,8 +84,11 @@ public class Player
         _safeLeft = _aircraft.SafeSeconds;
     }
 
-    public void DrawBullets(SpriteBatch spriteBatch, Texture2D pixel) =>
-        _bullets.Draw(spriteBatch, pixel, Color.PaleTurquoise);
+    public void DrawBullets(SpriteBatch spriteBatch, EffectArt art) =>
+        ShotPainter.Glowing(spriteBatch, art, _bullets, new Vector2(11, 3), Color.Aqua);
+
+    /// <summary>Gives back one hit, up to the aircraft's maximum.</summary>
+    public void Repair() => Health = Math.Min(Health + 1, _aircraft.MaxHealth);
 
     public void DrawShip(SpriteBatch spriteBatch, Texture2D sprite)
     {

@@ -54,7 +54,8 @@ public class Leviathan
     private readonly BulletPool _wave = new(64, 6, 6);
     private readonly (Vector2 Position, int Health, bool Guardian, float Cooldown)[] _drones =
         new (Vector2, int, bool, float)[MaxDrones];
-    private readonly Explosions _explosions = new();
+    private readonly Particles _particles;
+    private float _trail;
     private readonly Func<Rectangle, int, bool> _touches;
     private readonly Func<Vector2, Vector2?> _homeOnPlayer;
 
@@ -75,8 +76,10 @@ public class Leviathan
     private float _attackClock; // counts up from the start of the current Overload attack
     private int _burstsFired;
 
-    public Leviathan(LeviathanDefinition definition, int screenWidth, int screenHeight)
+    public Leviathan(LeviathanDefinition definition, int screenWidth, int screenHeight,
+        Particles? particles = null)
     {
+        _particles = particles ?? new Particles();
         _definition = definition;
         _screenWidth = screenWidth;
         _screenHeight = screenHeight;
@@ -201,7 +204,6 @@ public class Leviathan
     public void Update(float seconds, Vector2 target)
     {
         _target = target;
-        _explosions.Update(seconds);
 
         if (Phase == BossPhase.Destroyed)
         {
@@ -228,6 +230,13 @@ public class Leviathan
         _wave.Update(seconds, _screenWidth, _screenHeight);
         UpdateDrones(seconds);
 
+        _trail -= seconds;
+        if (_trail <= 0)
+        {
+            _trail = 0.04f;
+            ShotPainter.Trail(_particles, _missiles);
+        }
+
         _shield -= seconds;
         if (!HasArrived || _shield > 0) return;
 
@@ -249,7 +258,7 @@ public class Leviathan
             if (_drones[i].Health <= 0 || !DroneBounds(i).Intersects(bullet)) continue;
 
             _drones[i].Health -= damage;
-            if (_drones[i].Health <= 0) _explosions.Add(_drones[i].Position, 14);
+            if (_drones[i].Health <= 0) _particles.Explode(_drones[i].Position, 14);
             return true;
         }
 
@@ -290,7 +299,7 @@ public class Leviathan
             if (_drones[i].Health <= 0 || !DroneBounds(i).Intersects(area)) continue;
 
             _drones[i].Health = 0;
-            _explosions.Add(_drones[i].Position, 14);
+            _particles.Explode(_drones[i].Position, 14);
             return true;
         }
 
@@ -307,7 +316,8 @@ public class Leviathan
         return false;
     }
 
-    public void Draw(SpriteBatch spriteBatch, LeviathanSprites sprites, Texture2D pixel)
+    public void Draw(
+        SpriteBatch spriteBatch, LeviathanSprites sprites, Texture2D pixel, EffectArt art)
     {
         var scale = _definition.Width / (float)sprites.Assault.Width;
         var hull = Phase switch
@@ -345,10 +355,9 @@ public class Leviathan
         DrawDrones(spriteBatch, sprites);
         if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
 
-        _bolts.Draw(spriteBatch, pixel, Color.OrangeRed);
-        _missiles.Draw(spriteBatch, pixel, Color.Gold);
-        _wave.Draw(spriteBatch, pixel, Color.Crimson);
-        _explosions.Draw(spriteBatch, pixel);
+        ShotPainter.Glowing(spriteBatch, art, _bolts, new Vector2(7, 5), Color.OrangeRed);
+        ShotPainter.Missiles(spriteBatch, art, _missiles);
+        ShotPainter.Glowing(spriteBatch, art, _wave, new Vector2(8, 8), Color.Crimson);
         DrawHealthBar(spriteBatch, pixel);
     }
 
@@ -361,7 +370,7 @@ public class Leviathan
         Health -= dealt;
         if (_partHealth[part] > 0) return;
 
-        _explosions.Add(OnScreen(_parts[part].Area).Center.ToVector2(), 28);
+        _particles.Explode(OnScreen(_parts[part].Area).Center.ToVector2(), 28);
         for (var i = 0; i < _parts.Length; i++)
             if (IsTarget(i))
                 return;
@@ -379,21 +388,21 @@ public class Leviathan
         _bolts.Clear();
         _missiles.Clear();
         _wave.Clear();
-        for (var i = 0; i < 6; i++) _explosions.Add(PointOnHull(i), 24);
+        for (var i = 0; i < 6; i++) _particles.Explode(PointOnHull(i), 24);
 
         if (Phase == BossPhase.Destroyed) Array.Clear(_drones);
     }
 
-    // Small fires keep bursting from dead engines.
+    // Dead engines keep smoking and flaring.
     private void Smoke(float seconds)
     {
         _smoke -= seconds;
         if (_smoke > 0) return;
-        _smoke = 0.5f;
+        _smoke = 0.12f;
 
         for (var i = 0; i < _definition.Engines.Length; i++)
             if (_partHealth[FirstEngine + i] <= 0)
-                _explosions.Add(EngineBounds(i).Center.ToVector2(), 9);
+                _particles.Smoke(EngineBounds(i).Center.ToVector2(), 12);
     }
 
     private void Sink(float seconds)
@@ -405,7 +414,7 @@ public class Leviathan
         _nextBurst -= seconds;
         if (_nextBurst > 0) return;
         _nextBurst = 0.12f;
-        _explosions.Add(PointOnHull(_wreckBursts++), 30);
+        _particles.Explode(PointOnHull(_wreckBursts++), 30);
     }
 
     // Spreads explosions over the ship in a fixed but scattered order.

@@ -1,6 +1,5 @@
 using System;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage.Weapons;
 
@@ -65,11 +64,11 @@ public class BulletPool
                 RemoveAt(i);
     }
 
-    public void Draw(SpriteBatch spriteBatch, Texture2D pixel, Color color)
-    {
-        for (var i = 0; i < Count; i++)
-            spriteBatch.Draw(pixel, AreaOf(_bullets[i]), color);
-    }
+    public Rectangle AreaOf(int index) => AreaOf(_bullets[index]);
+
+    /// <summary>The direction a bullet is flying, in radians.</summary>
+    public float AngleOf(int index) =>
+        MathF.Atan2(_bullets[index].Velocity.Y, _bullets[index].Velocity.X);
 
     private static void Steer(ref Bullet bullet, Vector2 target, float maxTurn)
     {

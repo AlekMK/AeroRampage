@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage.Stages;
 
-/// <summary>Mountain Skies: sky, drifting clouds, two mountain ranges and military bases.</summary>
+/// <summary>Mountain Skies: sky, drifting clouds, two mountain ranges.</summary>
 public class Stage1Background
 {
     private const float TextureScale = 0.25f; // the art is drawn at 4x
@@ -22,10 +22,8 @@ public class Stage1Background
     private readonly Texture2D[] _clouds;
     private readonly Texture2D[] _mountains;
     private readonly Texture2D[] _farMountains;
-    private readonly Texture2D[] _bases;
     private readonly ScrollingRow _far;
     private readonly ScrollingRow _near;
-    private readonly ScrollingRow _ground;
     private readonly (int Picture, Vector2 Position, float Speed)[] _sprites =
         new (int, Vector2, float)[Clouds];
 
@@ -42,16 +40,9 @@ public class Stage1Background
             load("Assets.mountain3.png"), load("Assets.mountain4.png")
         ];
         _farMountains = Array.ConvertAll(_mountains, mountain => Fade(device, mountain));
-        _bases =
-        [
-            load("Assets.base_bunker.png"), load("Assets.base_radar.png"),
-            load("Assets.base_tower.png")
-        ];
-
         _far = new ScrollingRow(
             Widths(_mountains, FarScale), 8, -28, -28, width, Random.Shared);
         _near = new ScrollingRow(Widths(_mountains, 1), 22, -24, -24, width, Random.Shared);
-        _ground = new ScrollingRow(Widths(_bases, 1), 40, 90, 260, width, Random.Shared);
 
         for (var i = 0; i < Clouds; i++)
             _sprites[i] = NewCloud(i * width / (float)Clouds);
@@ -61,7 +52,6 @@ public class Stage1Background
     {
         _far.Update(seconds);
         _near.Update(seconds);
-        _ground.Update(seconds);
 
         for (var i = 0; i < Clouds; i++)
         {
@@ -82,8 +72,6 @@ public class Stage1Background
 
         DrawRow(spriteBatch, _far, _farMountains, FarScale, _height - FarLift, Color.White);
         DrawRow(spriteBatch, _near, _mountains, 1, _height, Color.White);
-        // Slightly dimmed, so the bases stay behind the action.
-        DrawRow(spriteBatch, _ground, _bases, 1, _height, new Color(205, 212, 225));
     }
 
     private (int, Vector2, float) NewCloud(float x) => (

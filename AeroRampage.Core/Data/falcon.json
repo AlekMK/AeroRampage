@@ -1,7 +1,7 @@
 {
   "name": "Falcon",
   "speed": 180,
-  "maxHealth": 3,
+  "maxHealth": 5,
   "safeSeconds": 1.5,
   "sprite": { "x": 0, "y": 0, "width": 60, "height": 18 },
   "hitbox": { "x": 14, "y": 8, "width": 34, "height": 7 },

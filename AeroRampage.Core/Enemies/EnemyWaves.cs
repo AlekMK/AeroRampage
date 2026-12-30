@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using AeroRampage.Effects;
+using AeroRampage.Stages;
 using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,13 +11,13 @@ namespace AeroRampage.Enemies;
 /// <summary>Spawns waves of enemies that fly right to left in a wavy line.</summary>
 public class EnemyWaves
 {
-    private const float WaveInterval = 2.5f; // seconds between waves
+    private const float SectionBreak = 3f;   // extra calm before a new section
     private const float Gap = 14f;           // between the ships of a wave
     private const float FirstShot = 0.8f;    // seconds after coming fully into view
     private const float MinFireDistance = 60f;
     private const float FlashSeconds = 0.08f;
     private const int ShotSize = 5;
-    private const int MaxShots = 32;
+    private const int MaxShots = 48;
 
     private class Enemy
     {
@@ -37,6 +39,8 @@ public class EnemyWaves
 
     private readonly List<Enemy> _enemies = new();
     private readonly EnemyDefinition[] _types;
+    private readonly StageDefinition _stage;
+    private readonly Particles _particles;
     private readonly BulletPool _shots = new(MaxShots, ShotSize, ShotSize);
     private readonly Func<Rectangle, int, bool> _touches;
     private readonly int _width;
@@ -45,31 +49,38 @@ public class EnemyWaves
     private Rectangle _touchArea;
     private float _nextWave = 1f;
     private int _wave;
+    private int _wavesInSection;
 
-    public EnemyWaves(EnemyDefinition[] types, int width, int height, int seed)
+    public EnemyWaves(EnemyDefinition[] types, StageDefinition stage, int width, int height,
+        int seed, Particles? particles = null)
     {
         _types = types;
+        _stage = stage;
         _width = width;
         _height = height;
+        _particles = particles ?? new Particles();
         _touches = (area, _) => area.Intersects(_touchArea);
+        _generator = new WaveGenerator(seed);
 
-        var tallest = 0;
-        foreach (var type in types) tallest = Math.Max(tallest, type.Height);
-        _generator = new WaveGenerator(seed, height, tallest);
+        // Fail at the start, not half way through the stage.
+        foreach (var section in stage.Sections)
+        foreach (var formation in section.Formations)
+        foreach (var group in formation)
+            IndexOf(group.Enemy);
     }
 
     public int Count => _enemies.Count;
     public int WavesSpawned => _wave;
+    public bool AllSpawned => _wave >= _stage.TotalWaves;
     public int ShotCount => _shots.Count;
+
+    /// <summary>The section now being flown, from 0.</summary>
+    public int Section { get; private set; }
 
     public void Update(float seconds, Vector2 target, bool spawning = true)
     {
         _nextWave -= seconds;
-        if (spawning && _nextWave <= 0)
-        {
-            SpawnWave();
-            _nextWave = WaveInterval;
-        }
+        if (spawning && !AllSpawned && _nextWave <= 0) SpawnWave();
 
         _shots.Update(seconds, _width, _height);
 
@@ -101,6 +112,7 @@ public class EnemyWaves
             if (enemy.Health <= 0)
             {
                 kill = (enemy.Bounds.Location.ToVector2(), enemy.Type.Score);
+                _particles.Explode(enemy.Bounds.Center.ToVector2(), enemy.Type.Height);
                 _enemies.RemoveAt(i);
             }
 
@@ -122,6 +134,7 @@ public class EnemyWaves
         {
             if (!_enemies[i].Hitbox.Intersects(ship)) continue;
 
+            _particles.Explode(_enemies[i].Bounds.Center.ToVector2(), _enemies[i].Type.Height);
             _enemies.RemoveAt(i);
             return true;
         }
@@ -146,7 +159,7 @@ public class EnemyWaves
     }
 
     /// <param name="sprites">One texture per enemy type, in the order of the data file.</param>
-    public void Draw(SpriteBatch spriteBatch, Texture2D[] sprites, Texture2D pixel)
+    public void Draw(SpriteBatch spriteBatch, Texture2D[] sprites, EffectArt art)
     {
         foreach (var enemy in _enemies)
         {
@@ -156,7 +169,7 @@ public class EnemyWaves
                 enemy.Type.Width / (float)sprite.Width, SpriteEffects.None, 0f);
         }
 
-        _shots.Draw(spriteBatch, pixel, Color.OrangeRed);
+        ShotPainter.Glowing(spriteBatch, art, _shots, new Vector2(7, 5), Color.OrangeRed);
     }
 
     private void UpdateGun(Enemy enemy, float seconds, Vector2 target)
@@ -177,21 +190,41 @@ public class EnemyWaves
 
     private void SpawnWave()
     {
-        var wave = _generator.Next();
+        var section = _stage.Sections[Section];
+        var formation = section.Formations[_generator.Pick(section.Formations.Length)];
+        var lane = _height / formation.Length;
+
+        for (var g = 0; g < formation.Length; g++)
+        {
+            var index = IndexOf(formation[g].Enemy);
+            var type = _types[index];
+            var path = _generator.Next(g * lane, (g + 1) * lane, type.Height);
+
+            // Start just off the right edge, one behind the other.
+            for (var i = 0; i < formation[g].Count; i++)
+                _enemies.Add(new Enemy
+                {
+                    Type = type, TypeIndex = index, Health = type.Health, Cooldown = FirstShot,
+                    X = _width + i * (type.Width + Gap), BaseY = path.Y, Swing = path.Swing,
+                    Age = -i * 0.3f
+                });
+        }
+
         _wave++;
+        _nextWave = section.Interval;
+        if (++_wavesInSection < section.Waves || Section == _stage.Sections.Length - 1) return;
 
-        var index = 0;
-        for (var i = 1; i < _types.Length; i++)
-            if (_wave >= _types[i].FromWave && _wave % _types[i].EveryWaves == 0) index = i;
-        var type = _types[index];
+        Section++;
+        _wavesInSection = 0;
+        _nextWave += SectionBreak;
+    }
 
-        // Start just off the right edge, one behind the other.
-        for (var i = 0; i < Math.Min(wave.Count, type.MaxPerWave); i++)
-            _enemies.Add(new Enemy
-            {
-                Type = type, TypeIndex = index, Health = type.Health, Cooldown = FirstShot,
-                X = _width + i * (type.Width + Gap), BaseY = wave.Y, Swing = wave.Swing,
-                Age = -i * 0.3f
-            });
+    private int IndexOf(string name)
+    {
+        for (var i = 0; i < _types.Length; i++)
+            if (_types[i].Name == name)
+                return i;
+
+        throw new InvalidOperationException($"The stage asks for an unknown enemy '{name}'.");
     }
 }

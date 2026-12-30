@@ -6,10 +6,10 @@ namespace AeroRampage.Tests;
 
 public class WaveGeneratorTests
 {
-    private static Wave[] Take(int seed, int count)
+    private static Lane[] Take(int seed, int count)
     {
-        var generator = new WaveGenerator(seed, 270, 14);
-        return Enumerable.Range(0, count).Select(_ => generator.Next()).ToArray();
+        var generator = new WaveGenerator(seed);
+        return Enumerable.Range(0, count).Select(_ => generator.Next(0, 270, 23)).ToArray();
     }
 
     [Fact]
@@ -20,10 +20,15 @@ public class WaveGeneratorTests
         Assert.NotEqual(Take(1, 50), Take(2, 50));
 
     [Fact]
-    public void Waves_stay_on_screen() =>
-        Assert.All(Take(7, 500), wave =>
+    public void Ships_stay_inside_their_lane()
+    {
+        var generator = new WaveGenerator(7);
+        for (var i = 0; i < 500; i++)
         {
-            Assert.True(wave.Y - wave.Swing >= 0);
-            Assert.True(wave.Y + wave.Swing + 14 <= 270);
-        });
+            var lane = generator.Next(90, 180, 23);
+
+            Assert.True(lane.Y - lane.Swing >= 90);
+            Assert.True(lane.Y + lane.Swing + 23 <= 180);
+        }
+    }
 }
