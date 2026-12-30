@@ -29,6 +29,7 @@ public class AeroRampageGame : Game
     private Texture2D[] _baseSprites = null!;
     private EffectArt _effects = null!;
     private int _section;
+    private float _trail;
     private bool _stageClear;
     private readonly Player _player = new(
         AircraftDefinition.LoadFalcon(),
@@ -130,6 +131,12 @@ public class AeroRampageGame : Game
         }
 
         _player.Update(seconds, _findTarget);
+        _trail -= seconds;
+        if (_trail <= 0)
+        {
+            _trail = 0.04f;
+            ShotPainter.Trail(_particles, _player.Missiles);
+        }
         // The boss comes once every wave has flown past or been shot down.
         var wavesDone = _enemies.AllSpawned;
         if (_boss is null && (_startAtBoss || (wavesDone && _enemies.Count == 0)))
@@ -214,6 +221,12 @@ public class AeroRampageGame : Game
     private void Restart()
     {
         _player.Reset();
+        if (_startAtBoss)
+        {
+            // Testing the boss: start with the full weapon, as a real run would have it.
+            _player.UpgradeWeapon();
+            _player.UpgradeWeapon();
+        }
         _pickups.Reset();
         _boss = null;
         _stageClear = false;

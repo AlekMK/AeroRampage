@@ -62,13 +62,14 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Gameplay space is 16:9, with extra background on wider screens.
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
 - In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed the Siege begins.
-- Falcon fires 2, 4 and 6 shots at weapon levels 1-3; level 3 shots turn gently (90 degrees per second) towards the nearest target ahead.
-- Stage 1 enemies (`Data/enemies.json`): Drone, Attack Helicopter (shoots), Interceptor (fast), Gunship (shoots).
+- Falcon fires 2, 4 and 4 plasma shots at weapon levels 1-3; level 3 adds 2 guided missiles every 0.9 seconds.
+- Stage 1 enemies (`Data/enemies.json`): Drone (small, fast, unarmed), Attack Helicopter (bullets), Interceptor (laser), Gunship (bullets, every 4th shot a missile).
+- Boss weak points: live ones block shots, destroyed ones never do. Each phase only opens its own weak points.
 - Stage 1 is 90 waves in six sections, easy to mixed (`Data/stage1.json`), then LEVIATHAN, then "Stage clear". About 5 minutes before the boss. Each new section repairs one hit; Falcon takes 5.
 - Towers (guns) and bunkers (missiles) fire from section 2 and can be destroyed. Radar stations are scenery; buildings are not solid.
 - Shots, missiles, explosions and smoke are drawn from textures painted in code, until there is sprite art.
 - Stage 1 background: code-drawn sky, cloud art, two ranges from the four mountain sprites (far one faded at load), Bunker/Radar/Tower as the front parallax layer. Decoration only.
-- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to three drones: Strikers (2 hits, shoot) and one Guardian (6 hits, blocks shots in front of the boss).
+- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to six drones: Strikers (2 hits, shoot) and one Guardian (6 hits, blocks shots in front of the boss).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.
 - `--boss` starts the game at LEVIATHAN for testing.

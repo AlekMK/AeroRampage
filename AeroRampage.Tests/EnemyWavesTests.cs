@@ -54,6 +54,39 @@ public class EnemyWavesTests
     [Fact]
     public void Gunship_shoots() => Assert.True(Gunship().ShotCount > 0);
 
+    private EnemyWaves Lone(string name)
+    {
+        var waves = new EnemyWaves(
+            _types, Stage(Section(1, new GroupDefinition(name, 1))), 480, 270, 1);
+        return waves;
+    }
+
+    [Fact]
+    public void Interceptor_fires_a_laser()
+    {
+        var waves = Lone("Interceptor");
+
+        Run(waves, 2.3f);
+
+        Assert.True(waves.LaserCount > 0);
+    }
+
+    [Fact]
+    public void Gunship_sends_a_missile_on_every_fourth_shot()
+    {
+        var waves = Lone("Gunship");
+
+        // In view after about 2.2 seconds, then a shot every 1.1 seconds.
+        Run(waves, 5.5f);
+        Assert.Equal(0, waves.MissileCount);
+
+        Run(waves, 1.5f);
+        Assert.Equal(1, waves.MissileCount);
+    }
+
+    [Fact]
+    public void Drones_do_not_shoot() => Assert.Equal(EnemyWeapon.None, Type("Drone").Weapon);
+
     [Fact]
     public void A_mixed_wave_brings_every_group()
     {

@@ -32,12 +32,13 @@ public class Leviathan
     private const float WreckSeconds = 4f;
     private const float BurstGap = 0.35f;
     private const int Bursts = 3;
-    private const int MaxDrones = 3;
+    private const int MaxDrones = 6;
+    private const int LaneMargin = 3; // weak points are a little taller to shots than drawn
     private const float DroneSpeed = 70f;
     private const float DroneClimb = 30f;
     private const int StrikerHealth = 2;
     private const float StrikerFireInterval = 1.6f;
-    private const int GuardianHealth = 6;
+    private const int GuardianHealth = 4;
     private const float GuardianLead = 30f; // how far ahead of the boss it holds
 
     private readonly LeviathanDefinition _definition;
@@ -267,7 +268,9 @@ public class Leviathan
         {
             if (!IsTarget(i)) continue;
 
+            // Destroyed weak points are not targets, so they never stop a shot.
             var bounds = OnScreen(_parts[i].Area);
+            bounds.Inflate(0, LaneMargin);
             if (bounds.Intersects(bullet))
             {
                 if (_shield <= 0) Damage(i, damage);

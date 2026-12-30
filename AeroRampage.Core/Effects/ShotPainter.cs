@@ -21,15 +21,44 @@ public static class ShotPainter
         }
     }
 
-    public static void Missiles(SpriteBatch spriteBatch, EffectArt art, BulletPool shots)
+    /// <summary>The player's plasma bolts; their size flickers as they fly.</summary>
+    public static void Plasma(SpriteBatch spriteBatch, EffectArt art, BulletPool shots)
+    {
+        for (var i = 0; i < shots.Count; i++)
+        {
+            var (center, angle) = Placement(shots, i);
+            var flicker = 1f + 0.14f * MathF.Sin(center.X * 0.3f + i);
+            var back = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * -5f;
+            Particles.Stamp(spriteBatch, art.Plasma, center + back,
+                new Vector2(20, 6.5f * flicker), angle, Color.White);
+        }
+    }
+
+    /// <summary>A long thin red beam pulse.</summary>
+    public static void Lasers(SpriteBatch spriteBatch, EffectArt art, BulletPool shots)
+    {
+        for (var i = 0; i < shots.Count; i++)
+        {
+            var (center, angle) = Placement(shots, i);
+            Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(40, 8), angle,
+                Particles.Add(Color.Red, 1f));
+            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(28, 2.2f), angle,
+                Color.OrangeRed);
+            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(24, 0.9f), angle, Color.White);
+        }
+    }
+
+    public static void Missiles(
+        SpriteBatch spriteBatch, EffectArt art, BulletPool shots, bool friendly = false)
     {
         for (var i = 0; i < shots.Count; i++)
         {
             var (center, angle) = Placement(shots, i);
             var back = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * -9f;
             Particles.Stamp(spriteBatch, art.Glow, center + back, new Vector2(12, 7), angle,
-                Particles.Add(Color.Orange, 1f));
-            Particles.Stamp(spriteBatch, art.Missile, center, new Vector2(16, 6), angle, Color.White);
+                Particles.Add(friendly ? Color.DeepSkyBlue : Color.Orange, 1f));
+            Particles.Stamp(spriteBatch, art.Missile, center, new Vector2(16, 6), angle,
+                friendly ? new Color(165, 215, 255) : Color.White);
         }
     }
 

@@ -13,7 +13,9 @@ public class EnemyWaves
 {
     private const float SectionBreak = 3f;   // extra calm before a new section
     private const float Gap = 14f;           // between the ships of a wave
-    private const float FirstShot = 0.8f;    // seconds after coming fully into view
+    private const float ChargeSeconds = 0.4f; // a laser glows this long before it fires
+    private const float MissileTurn = 1.2f;
+    private const float TrailInterval = 0.05f;
     private const float MinFireDistance = 60f;
     private const float FlashSeconds = 0.08f;
     private const int ShotSize = 5;
@@ -30,6 +32,7 @@ public class EnemyWaves
         public int Health;
         public float Cooldown;
         public float Flash;
+        public int Shots;
 
         public int Y => (int)(BaseY + MathF.Sin(Age * 3f) * Swing);
         public Rectangle Bounds => new((int)X, Y, Type.Width, Type.Height);
@@ -42,6 +45,11 @@ public class EnemyWaves
     private readonly StageDefinition _stage;
     private readonly Particles _particles;
     private readonly BulletPool _shots = new(MaxShots, ShotSize, ShotSize);
+    private readonly BulletPool _lasers = new(24, 24, 2);
+    private readonly BulletPool _missiles = new(16, 7, 4);
+    private readonly Func<Vector2, Vector2?> _homeOnPlayer;
+    private Vector2 _target;
+    private float _trail;
     private readonly Func<Rectangle, int, bool> _touches;
     private readonly int _width;
     private readonly int _height;
@@ -60,6 +68,8 @@ public class EnemyWaves
         _height = height;
         _particles = particles ?? new Particles();
         _touches = (area, _) => area.Intersects(_touchArea);
+        // A missile follows only while the player is still ahead of it.
+        _homeOnPlayer = from => _target.X < from.X ? _target : null;
         _generator = new WaveGenerator(seed);
 
         // Fail at the start, not half way through the stage.
@@ -72,7 +82,9 @@ public class EnemyWaves
     public int Count => _enemies.Count;
     public int WavesSpawned => _wave;
     public bool AllSpawned => _wave >= _stage.TotalWaves;
-    public int ShotCount => _shots.Count;
+    public int ShotCount => _shots.Count + _lasers.Count + _missiles.Count;
+    public int LaserCount => _lasers.Count;
+    public int MissileCount => _missiles.Count;
 
     /// <summary>The section now being flown, from 0.</summary>
     public int Section { get; private set; }
@@ -82,14 +94,24 @@ public class EnemyWaves
         _nextWave -= seconds;
         if (spawning && !AllSpawned && _nextWave <= 0) SpawnWave();
 
+        _target = target;
         _shots.Update(seconds, _width, _height);
+        _lasers.Update(seconds, _width, _height);
+        _missiles.Update(seconds, _width, _height, _homeOnPlayer);
+
+        _trail -= seconds;
+        if (_trail <= 0)
+        {
+            _trail = TrailInterval;
+            ShotPainter.Trail(_particles, _missiles);
+        }
 
         foreach (var enemy in _enemies)
         {
             enemy.X -= enemy.Type.Speed * seconds;
             enemy.Age += seconds;
             enemy.Flash -= seconds;
-            if (enemy.Type.FireInterval > 0) UpdateGun(enemy, seconds, target);
+            if (enemy.Type.Weapon != EnemyWeapon.None) UpdateGun(enemy, seconds, target);
         }
 
         _enemies.RemoveAll(e => e.X < -e.Type.Width);
@@ -126,9 +148,11 @@ public class EnemyWaves
     public bool Hurts(Rectangle ship)
     {
         _touchArea = ship;
-        var before = _shots.Count;
+        var before = ShotCount;
         _shots.ResolveHits(_touches);
-        if (_shots.Count < before) return true;
+        _lasers.ResolveHits(_touches);
+        _missiles.ResolveHits(_touches);
+        if (ShotCount < before) return true;
 
         for (var i = 0; i < _enemies.Count; i++)
         {
@@ -169,23 +193,56 @@ public class EnemyWaves
                 enemy.Type.Width / (float)sprite.Width, SpriteEffects.None, 0f);
         }
 
+        foreach (var enemy in _enemies)
+        {
+            if (!IsCharging(enemy)) continue;
+
+            var size = 16f * (1f - enemy.Cooldown / ChargeSeconds);
+            Particles.Stamp(spriteBatch, art.Glow, MuzzleOf(enemy), new Vector2(size), 0,
+                Particles.Add(Color.Red, 1f));
+        }
+
         ShotPainter.Glowing(spriteBatch, art, _shots, new Vector2(7, 5), Color.OrangeRed);
+        ShotPainter.Lasers(spriteBatch, art, _lasers);
+        ShotPainter.Missiles(spriteBatch, art, _missiles);
     }
+
+    // Only ships that are fully visible and still well ahead of the player shoot.
+    private bool CanShoot(Enemy enemy) =>
+        enemy.X + enemy.Type.Width <= _width && enemy.X - _target.X >= MinFireDistance;
+
+    private bool IsCharging(Enemy enemy) =>
+        enemy.Type.Weapon == EnemyWeapon.Laser && CanShoot(enemy) &&
+        enemy.Cooldown is > 0 and <= ChargeSeconds;
+
+    private static Vector2 MuzzleOf(Enemy enemy) =>
+        new(enemy.X + enemy.Type.Muzzle!.X, enemy.Y + enemy.Type.Muzzle.Y);
 
     private void UpdateGun(Enemy enemy, float seconds, Vector2 target)
     {
-        // Only shoot when fully visible and still well ahead of the player.
-        if (enemy.X + enemy.Type.Width > _width || enemy.X - target.X < MinFireDistance) return;
+        if (!CanShoot(enemy)) return;
 
         enemy.Cooldown -= seconds;
         if (enemy.Cooldown > 0) return;
         enemy.Cooldown = enemy.Type.FireInterval;
+        enemy.Shots++;
 
-        var muzzle = new Vector2(enemy.X + enemy.Type.Muzzle!.X, enemy.Y + enemy.Type.Muzzle.Y);
+        var type = enemy.Type;
+        var muzzle = MuzzleOf(enemy);
+        if (type.Weapon == EnemyWeapon.Laser)
+        {
+            _lasers.Add(muzzle - new Vector2(24, 1), new Vector2(-type.ShotSpeed, 0), 1);
+            return;
+        }
+
         var aim = target - muzzle;
         if (aim == Vector2.Zero) return;
         aim.Normalize();
-        _shots.Add(muzzle, aim * enemy.Type.ShotSpeed, 1);
+
+        if (type.MissileEvery > 0 && enemy.Shots % type.MissileEvery == 0)
+            _missiles.Add(muzzle, aim * (type.ShotSpeed * 0.8f), 1, MissileTurn);
+        else
+            _shots.Add(muzzle, aim * type.ShotSpeed, 1);
     }
 
     private void SpawnWave()
@@ -204,7 +261,7 @@ public class EnemyWaves
             for (var i = 0; i < formation[g].Count; i++)
                 _enemies.Add(new Enemy
                 {
-                    Type = type, TypeIndex = index, Health = type.Health, Cooldown = FirstShot,
+                    Type = type, TypeIndex = index, Health = type.Health, Cooldown = type.FirstShot,
                     X = _width + i * (type.Width + Gap), BaseY = path.Y, Swing = path.Swing,
                     Age = -i * 0.3f
                 });

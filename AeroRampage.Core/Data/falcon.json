@@ -12,7 +12,7 @@
     "bulletHeight": 2,
     "levels": [
       {
-        "fireInterval": 0.15,
+        "fireInterval": 0.24,
         "damage": 1,
         "shots": [
           { "offsetY": -2, "angle": 0 },
@@ -20,7 +20,7 @@
         ]
       },
       {
-        "fireInterval": 0.14,
+        "fireInterval": 0.22,
         "damage": 1,
         "shots": [
           { "offsetY": -2, "angle": 0 },
@@ -30,17 +30,21 @@
         ]
       },
       {
-        "fireInterval": 0.14,
+        "fireInterval": 0.22,
         "damage": 1,
-        "homingDegrees": 90,
         "shots": [
           { "offsetY": -2, "angle": 0 },
           { "offsetY": 2, "angle": 0 },
-          { "offsetY": -3, "angle": -6 },
-          { "offsetY": 3, "angle": 6 },
-          { "offsetY": -4, "angle": -12 },
-          { "offsetY": 4, "angle": 12 }
-        ]
+          { "offsetY": -3, "angle": -4 },
+          { "offsetY": 3, "angle": 4 }
+        ],
+        "missiles": {
+          "interval": 0.9,
+          "damage": 3,
+          "speed": 230,
+          "turnDegrees": 220,
+          "shots": [ { "offsetY": -4, "angle": -20 }, { "offsetY": 5, "angle": 20 } ]
+        }
       }
     ]
   }

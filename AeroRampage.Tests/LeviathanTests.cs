@@ -115,6 +115,38 @@ public class LeviathanTests
         Assert.Equal(BossPhase.Siege, boss.Phase); // the bays are still working
     }
 
+    /// <summary>A level shot fired from the left edge, moved as far as a frame at a time.</summary>
+    private static void ShootStraight(Leviathan boss, int y)
+    {
+        for (var x = 0; x < 480; x += 7)
+            if (boss.TryHit(new Rectangle(x, y - 1, 8, 2), 5))
+                return;
+    }
+
+    [Fact]
+    public void Rear_turret_can_be_hit_straight_once_the_ones_in_front_are_gone()
+    {
+        var boss = Arrive();
+        for (var i = 0; i < 3; i++) boss.TryHit(boss.TurretBounds(i), 10_000);
+        var health = boss.Health;
+
+        ShootStraight(boss, boss.TurretBounds(3).Center.Y);
+
+        Assert.Equal(health - 5, boss.Health);
+    }
+
+    [Fact]
+    public void Rear_bay_can_be_hit_straight_once_the_front_one_is_gone()
+    {
+        var boss = ReachSiege();
+        boss.TryHit(boss.BayBounds(0), 10_000);
+        var health = boss.Health;
+
+        ShootStraight(boss, boss.BayBounds(1).Center.Y);
+
+        Assert.Equal(health - 5, boss.Health);
+    }
+
     [Fact]
     public void Reactor_cannot_be_damaged_before_overload()
     {

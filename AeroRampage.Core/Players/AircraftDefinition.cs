@@ -46,7 +46,9 @@ public sealed record AircraftDefinition(
 
         foreach (var level in weapon.Levels)
             if (level is null || level.FireInterval <= 0 || level.Damage <= 0 ||
-                level.HomingDegrees < 0 || level.Shots is not { Length: > 0 })
+                level.Shots is not { Length: > 0 } ||
+                level.Missiles is { } missiles && (missiles.Interval <= 0 || missiles.Damage <= 0 ||
+                    missiles.Speed <= 0 || missiles.TurnDegrees <= 0 || missiles.Shots is not { Length: > 0 }))
                 return false;
 
         return true;
@@ -67,8 +69,13 @@ public sealed record WeaponDefinition(
     public const int LevelCount = 3;
 }
 
-/// <summary>HomingDegrees is how far a bullet can turn per second to follow a target; 0 flies straight.</summary>
-public sealed record WeaponLevel(float FireInterval, int Damage, Shot[] Shots, float HomingDegrees = 0);
+/// <summary>Missiles is set on levels that also launch guided missiles.</summary>
+public sealed record WeaponLevel(
+    float FireInterval, int Damage, Shot[] Shots, MissileDefinition? Missiles = null);
+
+/// <summary>Guided missiles, launched on their own timer. TurnDegrees is per second.</summary>
+public sealed record MissileDefinition(
+    float Interval, int Damage, float Speed, float TurnDegrees, Shot[] Shots);
 
 /// <summary>One bullet of a volley. Angle is in degrees; positive points down.</summary>
 public sealed record Shot(float OffsetY, float Angle);

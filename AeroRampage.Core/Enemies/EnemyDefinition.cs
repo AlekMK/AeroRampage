@@ -8,7 +8,7 @@ namespace AeroRampage.Enemies;
 
 /// <summary>
 /// Tunable values for one enemy type; the stage file says when it appears.
-/// A FireInterval of 0 means it does not shoot.
+/// With MissileEvery set, every that-many-th shot is a guided missile instead of a bullet.
 /// </summary>
 public sealed record EnemyDefinition(
     string Name,
@@ -19,9 +19,12 @@ public sealed record EnemyDefinition(
     float Speed,
     int Health,
     int Score,
+    EnemyWeapon Weapon = EnemyWeapon.None,
     float FireInterval = 0,
     float ShotSpeed = 0,
-    Point2? Muzzle = null)
+    Point2? Muzzle = null,
+    float FirstShot = 0.8f,
+    int MissileEvery = 0)
 {
     public static EnemyDefinition[] LoadAll() => Parse(GameData.ReadText("Data.enemies.json"));
 
@@ -35,15 +38,19 @@ public sealed record EnemyDefinition(
         foreach (var enemy in enemies)
             if (enemy is null || string.IsNullOrWhiteSpace(enemy.Sprite) ||
                 enemy.Width <= 0 || enemy.Height <= 0 || enemy.Hitbox is null ||
-                enemy.Speed <= 0 || enemy.Health <= 0 || enemy.FireInterval < 0 ||
-                (enemy.FireInterval > 0 && (enemy.ShotSpeed <= 0 || enemy.Muzzle is null)))
+                enemy.Speed <= 0 || enemy.Health <= 0 || enemy.MissileEvery < 0 ||
+                (enemy.Weapon != EnemyWeapon.None &&
+                    (enemy.FireInterval <= 0 || enemy.ShotSpeed <= 0 || enemy.Muzzle is null)))
                 throw new InvalidDataException($"Enemy '{enemy?.Name}' has missing or invalid values.");
 
         return enemies;
     }
 }
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+public enum EnemyWeapon { None, Bullet, Laser }
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(EnemyDefinition[]))]
 internal partial class EnemyJson : JsonSerializerContext
 {

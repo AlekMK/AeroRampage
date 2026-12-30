@@ -11,12 +11,15 @@ namespace AeroRampage.Players;
 public class Player
 {
     private const int MaxBullets = 128;
+    private const int MaxMissiles = 16;
 
     private readonly AircraftDefinition _aircraft;
     private readonly IPlayerInput _input;
     private readonly int _screenWidth;
     private readonly int _screenHeight;
     private readonly BulletPool _bullets;
+    private readonly BulletPool _missiles = new(MaxMissiles, 7, 4);
+    private float _missileCooldown;
     private Vector2 _position;
     private float _fireCooldown;
     private float _safeLeft; // seconds of blinking and safety left
@@ -53,6 +56,8 @@ public class Player
         _fireCooldown = 0;
         _safeLeft = 0;
         _bullets.Clear();
+        _missiles.Clear();
+        _missileCooldown = 0;
     }
 
     public void Update(float seconds, Func<Vector2, Vector2?>? findTarget = null)
@@ -63,15 +68,26 @@ public class Player
         _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - _aircraft.Sprite.Width);
         _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - _aircraft.Sprite.Height);
 
-        _bullets.Update(seconds, _screenWidth, _screenHeight, findTarget);
+        _bullets.Update(seconds, _screenWidth, _screenHeight);
+        _missiles.Update(seconds, _screenWidth, _screenHeight, findTarget);
 
         _fireCooldown -= seconds;
-        if (_input.Fire() && _fireCooldown <= 0)
-            FireVolley();
+        _missileCooldown -= seconds;
+        if (!_input.Fire()) return;
+
+        if (_fireCooldown <= 0) FireVolley();
+        if (_missileCooldown <= 0) LaunchMissiles();
     }
 
     /// <summary>Removes every bullet the callback (area, damage) reports as a hit.</summary>
-    public void ResolveHits(Func<Rectangle, int, bool> hits) => _bullets.ResolveHits(hits);
+    public void ResolveHits(Func<Rectangle, int, bool> hits)
+    {
+        _bullets.ResolveHits(hits);
+        _missiles.ResolveHits(hits);
+    }
+
+    /// <summary>Guided missiles in flight, for their smoke trails.</summary>
+    public BulletPool Missiles => _missiles;
 
     public void UpgradeWeapon() =>
         WeaponLevel = Math.Min(WeaponLevel + 1, WeaponDefinition.LevelCount);
@@ -84,8 +100,11 @@ public class Player
         _safeLeft = _aircraft.SafeSeconds;
     }
 
-    public void DrawBullets(SpriteBatch spriteBatch, EffectArt art) =>
-        ShotPainter.Glowing(spriteBatch, art, _bullets, new Vector2(11, 3), Color.Aqua);
+    public void DrawBullets(SpriteBatch spriteBatch, EffectArt art)
+    {
+        ShotPainter.Plasma(spriteBatch, art, _bullets);
+        ShotPainter.Missiles(spriteBatch, art, _missiles, friendly: true);
+    }
 
     /// <summary>Gives back one hit, up to the aircraft's maximum.</summary>
     public void Repair() => Health = Math.Min(Health + 1, _aircraft.MaxHealth);
@@ -103,17 +122,28 @@ public class Player
     private void FireVolley()
     {
         var level = _aircraft.Weapon.Levels[WeaponLevel - 1];
+        Launch(_bullets, level.Shots, _aircraft.Weapon.BulletSpeed, level.Damage, 0);
+        _fireCooldown = level.FireInterval;
+    }
+
+    private void LaunchMissiles()
+    {
+        if (_aircraft.Weapon.Levels[WeaponLevel - 1].Missiles is not { } missiles) return;
+
+        Launch(_missiles, missiles.Shots, missiles.Speed, missiles.Damage,
+            MathHelper.ToRadians(missiles.TurnDegrees));
+        _missileCooldown = missiles.Interval;
+    }
+
+    private void Launch(BulletPool pool, Shot[] shots, float speed, int damage, float turnRate)
+    {
         var muzzle = _position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y);
 
-        foreach (var shot in level.Shots)
+        foreach (var shot in shots)
         {
             var radians = MathHelper.ToRadians(shot.Angle);
-            var velocity = new Vector2(MathF.Cos(radians), MathF.Sin(radians)) *
-                           _aircraft.Weapon.BulletSpeed;
-            _bullets.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, level.Damage,
-                MathHelper.ToRadians(level.HomingDegrees));
+            var velocity = new Vector2(MathF.Cos(radians), MathF.Sin(radians)) * speed;
+            pool.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, damage, turnRate);
         }
-
-        _fireCooldown = level.FireInterval;
     }
 }
