@@ -65,7 +65,7 @@ public class LeviathanTests
     public void Siege_fires_missiles_and_launches_drones()
     {
         var boss = ReachSiege();
-        Run(boss, 1);
+        Run(boss, 2); // the first drone leaves after 1.5 seconds of fighting
 
         Assert.True(boss.ShotCount > 0);
         Assert.True(boss.DroneCount > 0);
