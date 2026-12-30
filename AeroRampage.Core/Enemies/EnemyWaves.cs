@@ -59,6 +59,7 @@ public class EnemyWaves
     }
 
     public int Count => _enemies.Count;
+    public int WavesSpawned => _wave;
     public int ShotCount => _shots.Count;
 
     public void Update(float seconds, Vector2 target, bool spawning = true)
@@ -181,7 +182,7 @@ public class EnemyWaves
 
         var index = 0;
         for (var i = 1; i < _types.Length; i++)
-            if (_wave % _types[i].EveryWaves == 0) index = i;
+            if (_wave >= _types[i].FromWave && _wave % _types[i].EveryWaves == 0) index = i;
         var type = _types[index];
 
         // Start just off the right edge, one behind the other.

@@ -15,7 +15,8 @@ public enum BossPhase { Assault, Siege, Overload, Destroyed }
 /// </summary>
 public sealed record LeviathanSprites(
     Texture2D Assault, Texture2D Siege, Texture2D Overload, Texture2D Destroyed,
-    Texture2D[] DamagedTurrets, Texture2D[] DamagedBays, Texture2D[] DamagedEngines);
+    Texture2D[] DamagedTurrets, Texture2D[] DamagedBays, Texture2D[] DamagedEngines,
+    Texture2D Drone);
 
 /// <summary>
 /// The Stage 1 boss. Each phase ends when its weak points are destroyed: the turrets (Assault),
@@ -35,6 +36,8 @@ public class Leviathan
     private const int DroneHealth = 2;
     private const float DroneSpeed = 70f;
     private const float DroneClimb = 30f;
+    private const int DroneWidth = 26;
+    private const int DroneHeight = 11;
 
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
@@ -326,7 +329,7 @@ public class Leviathan
                     DrawTexture(spriteBatch, sprites.DamagedEngines[i],
                         EngineBounds(i).Location.ToVector2(), scale);
 
-        DrawDrones(spriteBatch, pixel);
+        DrawDrones(spriteBatch, sprites.Drone);
         if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
 
         _bolts.Draw(spriteBatch, pixel, Color.OrangeRed);
@@ -472,7 +475,7 @@ public class Leviathan
             position.Y += Math.Clamp(
                 _target.Y - position.Y, -DroneClimb * seconds, DroneClimb * seconds);
             _drones[i].Position = position;
-            if (position.X < -12) _drones[i].Health = 0;
+            if (position.X < -DroneWidth) _drones[i].Health = 0;
         }
     }
 
@@ -550,16 +553,14 @@ public class Leviathan
         }
     }
 
-    private void DrawDrones(SpriteBatch spriteBatch, Texture2D pixel)
+    private void DrawDrones(SpriteBatch spriteBatch, Texture2D sprite)
     {
-        // Placeholder shapes until there is drone art.
         for (var i = 0; i < _drones.Length; i++)
         {
             if (_drones[i].Health <= 0) continue;
 
-            var bounds = DroneBounds(i);
-            spriteBatch.Draw(pixel, bounds, Color.SlateGray);
-            spriteBatch.Draw(pixel, new Rectangle(bounds.X + 2, bounds.Y + 3, 3, 3), Color.Red);
+            DrawTexture(spriteBatch, sprite, DroneBounds(i).Location.ToVector2(),
+                DroneWidth / (float)sprite.Width);
         }
     }
 
@@ -583,7 +584,8 @@ public class Leviathan
     private static Vector2 Direction(float radians) => new(MathF.Cos(radians), MathF.Sin(radians));
 
     private Rectangle DroneBounds(int index) => new(
-        (int)_drones[index].Position.X - 6, (int)_drones[index].Position.Y - 5, 12, 10);
+        (int)_drones[index].Position.X - DroneWidth / 2,
+        (int)_drones[index].Position.Y - DroneHeight / 2, DroneWidth, DroneHeight);
 
     private bool TouchesHull(Rectangle area)
     {

@@ -4,6 +4,7 @@ using AeroRampage.Data;
 using AeroRampage.Enemies;
 using AeroRampage.Input;
 using AeroRampage.Players;
+using AeroRampage.Stages;
 using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,11 +18,12 @@ public class AeroRampageGame : Game
     private const int VirtualWidth = 480;
     private const int VirtualHeight = 270;
     private const int RenderScale = 4;
-    private const int BossEvery = 2000;   // points to earn before a boss appears
     private const int BossBonus = 1000;
 
     private readonly GraphicsDeviceManager _graphics;
-    private readonly Starfield _stars = new(VirtualWidth, VirtualHeight);
+    private readonly StageDefinition _stage = StageDefinition.LoadStage1();
+    private Stage1Background _background = null!;
+    private bool _stageClear;
     private readonly Player _player = new(
         AircraftDefinition.LoadFalcon(),
         new KeyboardGamePadInput(PlayerIndex.One, useKeyboard: true),
@@ -37,7 +39,6 @@ public class AeroRampageGame : Game
     private readonly UpgradePickups _pickups = new();
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
-    private int _nextBossAt;
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
@@ -69,6 +70,8 @@ public class AeroRampageGame : Game
         // A single white pixel, stretched and tinted to draw placeholder shapes.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
+        _background = new Stage1Background(
+            GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight);
         _falcon = LoadTexture("Assets.falcon.png");
         _enemySprites = Array.ConvertAll(
             _enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png"));
@@ -90,7 +93,8 @@ public class AeroRampageGame : Game
             [
                 LoadTexture("Assets.leviathan_engine1_damaged.png"),
                 LoadTexture("Assets.leviathan_engine2_damaged.png")
-            ]);
+            ],
+            LoadTexture("Assets.enemy_drone.png"));
     }
 
     private Texture2D LoadTexture(string name)
@@ -104,10 +108,10 @@ public class AeroRampageGame : Game
         if (GameCommands.Quit()) Exit();
 
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        _stars.Update(seconds);
+        _background.Update(seconds);
 
-        // Game over: the action freezes until the player restarts.
-        if (!_player.IsAlive)
+        // Game over or stage clear: the action freezes until the player restarts.
+        if (!_player.IsAlive || _stageClear)
         {
             if (GameCommands.Restart()) Restart();
             base.Update(gameTime);
@@ -115,11 +119,13 @@ public class AeroRampageGame : Game
         }
 
         _player.Update(seconds, _findTarget);
-        if (_boss is null && _player.Score >= _nextBossAt)
+        // The boss comes once every wave has flown past or been shot down.
+        var wavesDone = _enemies.WavesSpawned >= _stage.Waves;
+        if (_boss is null && (_startAtBoss || (wavesDone && _enemies.Count == 0)))
             _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight);
 
-        // No new waves during a boss fight.
-        _enemies.Update(seconds, _player.Center, spawning: _boss is null);
+        // No new waves during a boss fight or after the last one.
+        _enemies.Update(seconds, _player.Center, spawning: _boss is null && !wavesDone);
         _boss?.Update(seconds, _player.Center);
         _pickups.Update(seconds);
         CheckCollisions();
@@ -136,7 +142,7 @@ public class AeroRampageGame : Game
         {
             _boss = null;
             AddScore(BossBonus);
-            _nextBossAt = _player.Score + BossEvery;
+            _stageClear = true;
         }
 
         // The ship is safe while it blinks after a crash.
@@ -179,7 +185,7 @@ public class AeroRampageGame : Game
         _player.Reset();
         _pickups.Reset();
         _boss = null;
-        _nextBossAt = _startAtBoss ? 0 : BossEvery;
+        _stageClear = false;
         _seed = _fixedSeed ?? Random.Shared.Next(100_000);
         _enemies = new EnemyWaves(_enemyTypes, VirtualWidth, VirtualHeight, _seed);
         UpdateTitle();
@@ -188,11 +194,10 @@ public class AeroRampageGame : Game
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.SetRenderTarget(_screen);
-        GraphicsDevice.Clear(new Color(12, 16, 40));
         _spriteBatch.Begin(
             samplerState: SamplerState.LinearClamp,
             transformMatrix: Matrix.CreateScale(RenderScale));
-        _stars.Draw(_spriteBatch, _pixel);
+        _background.Draw(_spriteBatch);
 
         _enemies.Draw(_spriteBatch, _enemySprites, _pixel);
         _pickups.Draw(_spriteBatch, _pixel);
@@ -210,8 +215,9 @@ public class AeroRampageGame : Game
         for (var i = 0; i < _player.WeaponLevel; i++)
             _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 18, 10, 3), Color.Gold);
 
-        if (!_player.IsAlive)
-            PixelText.DrawGameOver(_spriteBatch, _pixel, VirtualWidth, VirtualHeight);
+        if (!_player.IsAlive || _stageClear)
+            PixelText.DrawCentered(_spriteBatch, _pixel,
+                _stageClear ? "STAGE CLEAR" : "GAME OVER", VirtualWidth, VirtualHeight);
         _spriteBatch.End();
 
         // Scale to the window, keeping the aspect ratio (black bars if needed).

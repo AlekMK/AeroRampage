@@ -7,8 +7,8 @@ using AeroRampage.Players;
 namespace AeroRampage.Enemies;
 
 /// <summary>
-/// Tunable values for one enemy type. A type appears on every EveryWaves-th wave; when several
-/// match, the last in the file wins. A FireInterval of 0 means it does not shoot.
+/// Tunable values for one enemy type. From wave FromWave on, a type appears on every
+/// EveryWaves-th wave; when several match, the last in the file wins. A FireInterval of 0 means it does not shoot.
 /// </summary>
 public sealed record EnemyDefinition(
     string Name,
@@ -21,6 +21,7 @@ public sealed record EnemyDefinition(
     int Score,
     int EveryWaves,
     int MaxPerWave,
+    int FromWave = 1,
     float FireInterval = 0,
     float ShotSpeed = 0,
     Point2? Muzzle = null)
@@ -32,7 +33,7 @@ public sealed record EnemyDefinition(
         var enemies = JsonSerializer.Deserialize(json, EnemyJson.Default.EnemyDefinitionArray);
 
         // The first type fills every wave the others do not claim.
-        if (enemies is not { Length: > 0 } || enemies[0]?.EveryWaves != 1)
+        if (enemies is not { Length: > 0 } || enemies[0] is not { EveryWaves: 1, FromWave: <= 1 })
             throw new InvalidDataException("Enemy data needs a first type with everyWaves 1.");
 
         foreach (var enemy in enemies)

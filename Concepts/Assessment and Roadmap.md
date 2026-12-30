@@ -50,6 +50,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 7 | Seeded wave spawner (done) | Same seed gives the same waves |
 | 8 | LEVIATHAN phase 1 with four destructible turrets (done) | Destroyed turrets stop firing |
 | 8b | LEVIATHAN Siege, Overload and destruction (done) | Boss can be defeated |
+| 8c | Stage 1: background, four enemy types, ending (done) | Stage can be completed |
 | 9 | Android build with touch | Playable on a real phone |
 | 10+ | Shield and missiles, phases 2-3, Viper and Titan, stage saving, audio, publishing | Planned one at a time |
 
@@ -62,7 +63,9 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
 - In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed the Siege begins.
 - Falcon fires 2, 4 and 6 shots at weapon levels 1-3; level 3 shots turn gently (90 degrees per second) towards the nearest target ahead.
-- Stage 1 enemies: Strike Fighter (1 hit, no gun) and Strike Gunship (every 4th wave, up to 2 ships, 6 hits, aimed shots, 300 points). Values are in `Data/enemies.json`.
+- Stage 1 enemies (`Data/enemies.json`): Drone (from wave 1), Attack Helicopter (from wave 3, shoots), Interceptor (from wave 6, fast), Gunship (from wave 10, shoots).
+- Stage 1 is 30 waves (`Data/stage1.json`), then LEVIATHAN, then "Stage clear".
+- Stage 1 background: code-drawn sky, cloud art, two ranges from the four mountain sprites (far one faded at load), Bunker/Radar/Tower as the front parallax layer. Decoration only.
 - Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to three drones (placeholder shapes, 2 hits).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.

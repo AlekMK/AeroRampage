@@ -84,7 +84,7 @@ public class Player
     }
 
     public void DrawBullets(SpriteBatch spriteBatch, Texture2D pixel) =>
-        _bullets.Draw(spriteBatch, pixel, Color.DeepSkyBlue);
+        _bullets.Draw(spriteBatch, pixel, Color.PaleTurquoise);
 
     public void DrawShip(SpriteBatch spriteBatch, Texture2D sprite)
     {
