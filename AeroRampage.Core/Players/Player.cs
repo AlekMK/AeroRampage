@@ -80,9 +80,9 @@ public class Player
     }
 
     /// <summary>Removes every bullet the callback (area, damage) reports as a hit.</summary>
-    public void ResolveHits(Func<Rectangle, int, bool> hits)
+    public void ResolveHits(Func<Rectangle, int, bool> hits, Func<bool>? passesThrough = null)
     {
-        _bullets.ResolveHits(hits);
+        _bullets.ResolveHits(hits, passesThrough);
         _missiles.ResolveHits(hits);
     }
 
@@ -102,7 +102,18 @@ public class Player
 
     public void DrawBullets(SpriteBatch spriteBatch, EffectArt art)
     {
-        ShotPainter.Plasma(spriteBatch, art, _bullets);
+        switch (_aircraft.Weapon.Style)
+        {
+            case ShotStyle.Laser:
+                ShotPainter.Lasers(spriteBatch, art, _bullets, new Color(255, 40, 130));
+                break;
+            case ShotStyle.HeavyPlasma:
+                ShotPainter.Glowing(spriteBatch, art, _bullets, new Vector2(14, 9), Color.Orange);
+                break;
+            default:
+                ShotPainter.Plasma(spriteBatch, art, _bullets);
+                break;
+        }
         ShotPainter.Missiles(spriteBatch, art, _missiles, friendly: true);
     }
 
@@ -122,7 +133,7 @@ public class Player
     private void FireVolley()
     {
         var level = _aircraft.Weapon.Levels[WeaponLevel - 1];
-        Launch(_bullets, level.Shots, _aircraft.Weapon.BulletSpeed, level.Damage, 0);
+        Launch(_bullets, level.Shots, _aircraft.Weapon.BulletSpeed, level.Damage, 0, level.Pierce);
         _fireCooldown = level.FireInterval;
     }
 
@@ -135,7 +146,8 @@ public class Player
         _missileCooldown = missiles.Interval;
     }
 
-    private void Launch(BulletPool pool, Shot[] shots, float speed, int damage, float turnRate)
+    private void Launch(BulletPool pool, Shot[] shots, float speed, int damage, float turnRate,
+        bool pierce = false)
     {
         var muzzle = _position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y);
 
@@ -143,7 +155,7 @@ public class Player
         {
             var radians = MathHelper.ToRadians(shot.Angle);
             var velocity = new Vector2(MathF.Cos(radians), MathF.Sin(radians)) * speed;
-            pool.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, damage, turnRate);
+            pool.Add(muzzle + new Vector2(0, shot.OffsetY), velocity, damage, turnRate, pierce);
         }
     }
 }

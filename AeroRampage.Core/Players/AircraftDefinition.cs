@@ -8,6 +8,8 @@ namespace AeroRampage.Players;
 /// <summary>Tunable values for one aircraft, loaded from JSON. Speeds are in virtual pixels per second.</summary>
 public sealed record AircraftDefinition(
     string Name,
+    string Role,
+    AircraftRatings Ratings,
     float Speed,
     int MaxHealth,
     float SafeSeconds,
@@ -16,10 +18,10 @@ public sealed record AircraftDefinition(
     Point2 Muzzle,
     WeaponDefinition Weapon)
 {
-    public static AircraftDefinition LoadFalcon()
-    {
-        return Parse(GameData.ReadText("Data.falcon.json"));
-    }
+    /// <summary>The aircraft that can be picked, in menu order; also their file names.</summary>
+    public static readonly string[] Ids = ["falcon", "viper", "titan"];
+
+    public static AircraftDefinition Load(string id) => Parse(GameData.ReadText($"Data.{id}.json"));
 
     /// <summary>Reads a definition and rejects values the game cannot work with.</summary>
     public static AircraftDefinition Parse(string json)
@@ -28,7 +30,7 @@ public sealed record AircraftDefinition(
             ?? throw new InvalidDataException("Aircraft data is empty.");
 
         if (string.IsNullOrWhiteSpace(aircraft.Name) ||
-            aircraft.Speed <= 0 || aircraft.MaxHealth <= 0 || aircraft.SafeSeconds < 0 ||
+            aircraft.Role is null || aircraft.Ratings is null || aircraft.Speed <= 0 || aircraft.MaxHealth <= 0 || aircraft.SafeSeconds < 0 ||
             aircraft.Sprite is null || aircraft.Sprite.Width <= 0 || aircraft.Sprite.Height <= 0 ||
             aircraft.Hitbox is null || aircraft.Hitbox.Width <= 0 || aircraft.Hitbox.Height <= 0 ||
             aircraft.Muzzle is null || aircraft.Weapon is null ||
@@ -64,14 +66,22 @@ public sealed record WeaponDefinition(
     float BulletSpeed,
     int BulletWidth,
     int BulletHeight,
-    WeaponLevel[] Levels)
+    WeaponLevel[] Levels,
+    ShotStyle Style = ShotStyle.Plasma)
 {
     public const int LevelCount = 3;
 }
 
 /// <summary>Missiles is set on levels that also launch guided missiles.</summary>
 public sealed record WeaponLevel(
-    float FireInterval, int Damage, Shot[] Shots, MissileDefinition? Missiles = null);
+    float FireInterval, int Damage, Shot[] Shots, MissileDefinition? Missiles = null,
+    bool Pierce = false);
+
+/// <summary>How the main weapon's shots look.</summary>
+public enum ShotStyle { Plasma, Laser, HeavyPlasma }
+
+/// <summary>Strengths from 1 to 5, shown when picking an aircraft.</summary>
+public sealed record AircraftRatings(int Firepower, int Speed, int Defense, int Spread);
 
 /// <summary>Guided missiles, launched on their own timer. TurnDegrees is per second.</summary>
 public sealed record MissileDefinition(
@@ -81,7 +91,7 @@ public sealed record MissileDefinition(
 public sealed record Shot(float OffsetY, float Angle);
 
 // Generated serializer code: works with the trimming and AOT used on mobile.
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(AircraftDefinition))]
 internal partial class AircraftJson : JsonSerializerContext
 {

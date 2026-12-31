@@ -1,0 +1,79 @@
+{
+  "name": "Titan",
+  "role": "Heavy Fighter",
+  "ratings": {
+    "firepower": 5,
+    "speed": 2,
+    "defense": 5,
+    "spread": 4
+  },
+  "speed": 135,
+  "maxHealth": 8,
+  "safeSeconds": 1.5,
+  "sprite": {
+    "x": 0,
+    "y": 0,
+    "width": 70,
+    "height": 23
+  },
+  "hitbox": {
+    "x": 12,
+    "y": 7,
+    "width": 48,
+    "height": 13
+  },
+  "muzzle": {
+    "x": 66,
+    "y": 17
+  },
+  "weapon": {
+    "bulletSpeed": 320,
+    "bulletWidth": 10,
+    "bulletHeight": 6,
+    "style": "HeavyPlasma",
+    "levels": [
+      {
+        "fireInterval": 0.36,
+        "damage": 3,
+        "shots": [
+          {
+            "offsetY": 0,
+            "angle": 0
+          }
+        ]
+      },
+      {
+        "fireInterval": 0.36,
+        "damage": 3,
+        "shots": [
+          {
+            "offsetY": -6,
+            "angle": 0
+          },
+          {
+            "offsetY": 6,
+            "angle": 0
+          }
+        ]
+      },
+      {
+        "fireInterval": 0.36,
+        "damage": 3,
+        "shots": [
+          {
+            "offsetY": 0,
+            "angle": 0
+          },
+          {
+            "offsetY": -4,
+            "angle": -10
+          },
+          {
+            "offsetY": 4,
+            "angle": 10
+          }
+        ]
+      }
+    ]
+  }
+}

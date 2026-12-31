@@ -80,3 +80,12 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - **ABYSS:** the art has a Defense Turret that the component table lacks.
 - **IRONCLAW:** the campaign file describes a Steel Crusher attack and industrial structures; the boss file describes a mining machine with drills.
 - **Side view:** IRONCLAW and ABYSS art is mostly front-facing. Both drills or turbines will not show from a pure side view.
+
+## Title screen and aircraft selection
+
+- The game opens on a title screen: pick Falcon, Viper or Titan (top view art), then Continue, Start or Exit. Keyboard, gamepad and mouse.
+- Escape / Back in a run returns to the title screen; on the title screen it exits.
+- With one stage, Continue resumes at the furthest part (or boss) reached, with the weapon level and score held there, in the aircraft picked. This differs from the "every stage starts at level 1" rule only for resuming; Start and Retry begin at level 1.
+- Progress is saved in the user's local app data as versioned JSON.
+- Viper (lasers, level 3 pierces what it destroys) and Titan (heavy plasma) are playable with first-pass balance. Special abilities and secondary weapons for them are not done.
+

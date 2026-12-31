@@ -9,6 +9,7 @@ public struct Bullet
     public Vector2 Velocity;
     public int Damage;
     public float TurnRate; // radians per second towards a target
+    public bool Pierce;    // flies on through whatever it destroys
 }
 
 /// <summary>A fixed set of bullet slots, so firing never allocates during play.</summary>
@@ -28,12 +29,13 @@ public class BulletPool
     public int Count { get; private set; }
 
     /// <summary>Does nothing when every slot is in use.</summary>
-    public void Add(Vector2 position, Vector2 velocity, int damage, float turnRate = 0)
+    public void Add(
+        Vector2 position, Vector2 velocity, int damage, float turnRate = 0, bool pierce = false)
     {
         if (Count == _bullets.Length) return;
         _bullets[Count++] = new Bullet
         {
-            Position = position, Velocity = velocity, Damage = damage, TurnRate = turnRate
+            Position = position, Velocity = velocity, Damage = damage, TurnRate = turnRate, Pierce = pierce
         };
     }
 
@@ -57,10 +59,14 @@ public class BulletPool
     }
 
     /// <summary>Removes every bullet the callback (area, damage) reports as a hit.</summary>
-    public void ResolveHits(Func<Rectangle, int, bool> hits)
+    /// <param name="passesThrough">
+    /// Asked after a piercing bullet hits: true when the target is gone and it flies on.
+    /// </param>
+    public void ResolveHits(Func<Rectangle, int, bool> hits, Func<bool>? passesThrough = null)
     {
         for (var i = Count - 1; i >= 0; i--)
-            if (hits(AreaOf(_bullets[i]), _bullets[i].Damage))
+            if (hits(AreaOf(_bullets[i]), _bullets[i].Damage) &&
+                !(_bullets[i].Pierce && (passesThrough?.Invoke() ?? false)))
                 RemoveAt(i);
     }
 

@@ -35,15 +35,16 @@ public static class ShotPainter
     }
 
     /// <summary>A long thin red beam pulse.</summary>
-    public static void Lasers(SpriteBatch spriteBatch, EffectArt art, BulletPool shots)
+    public static void Lasers(
+        SpriteBatch spriteBatch, EffectArt art, BulletPool shots, Color? tint = null)
     {
         for (var i = 0; i < shots.Count; i++)
         {
             var (center, angle) = Placement(shots, i);
             Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(40, 8), angle,
-                Particles.Add(Color.Red, 1f));
+                Particles.Add(tint ?? Color.Red, 1f));
             Particles.Stamp(spriteBatch, art.Core, center, new Vector2(28, 2.2f), angle,
-                Color.OrangeRed);
+                tint ?? Color.OrangeRed);
             Particles.Stamp(spriteBatch, art.Core, center, new Vector2(24, 0.9f), angle, Color.White);
         }
     }

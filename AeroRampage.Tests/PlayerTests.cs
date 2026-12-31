@@ -16,7 +16,7 @@ public class PlayerTests
         public bool Fire() => Firing;
     }
 
-    private readonly AircraftDefinition _falcon = AircraftDefinition.LoadFalcon();
+    private readonly AircraftDefinition _falcon = AircraftDefinition.Load("falcon");
     private readonly FakeInput _input = new();
 
     private Player CreatePlayer() => new(_falcon, _input, 480, 270);

@@ -1,5 +1,7 @@
 {
   "name": "Falcon",
+  "role": "Balanced",
+  "ratings": { "firepower": 3, "speed": 3, "defense": 3, "spread": 3 },
   "speed": 180,
   "maxHealth": 5,
   "safeSeconds": 1.5,

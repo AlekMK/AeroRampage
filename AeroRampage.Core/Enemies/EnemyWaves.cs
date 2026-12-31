@@ -60,7 +60,7 @@ public class EnemyWaves
     private int _wavesInSection;
 
     public EnemyWaves(EnemyDefinition[] types, StageDefinition stage, int width, int height,
-        int seed, Particles? particles = null)
+        int seed, Particles? particles = null, int startSection = 0)
     {
         _types = types;
         _stage = stage;
@@ -71,6 +71,10 @@ public class EnemyWaves
         // A missile follows only while the player is still ahead of it.
         _homeOnPlayer = from => _target.X < from.X ? _target : null;
         _generator = new WaveGenerator(seed);
+        // A continued run skips the sections already flown; past the last one means the boss.
+        for (var i = 0; i < Math.Min(startSection, stage.Sections.Length); i++)
+            _wave += stage.Sections[i].Waves;
+        Section = Math.Clamp(startSection, 0, stage.Sections.Length - 1);
 
         // Fail at the start, not half way through the stage.
         foreach (var section in stage.Sections)
