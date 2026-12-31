@@ -1,6 +1,7 @@
 {
   "name": "Falcon",
   "role": "Balanced",
+  "accent": "1EC8FF",
   "ratings": { "firepower": 3, "speed": 3, "defense": 3, "spread": 3 },
   "speed": 180,
   "maxHealth": 5,

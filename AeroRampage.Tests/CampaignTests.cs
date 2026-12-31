@@ -100,4 +100,16 @@ public sealed class CampaignTests : IDisposable
 
         Assert.True(waves.AllSpawned);
     }
+
+    [Fact]
+    public void Top_level_weapons_differ_per_aircraft()
+    {
+        var viper = AircraftDefinition.Load("viper").Weapon.Levels[2];
+        var titan = AircraftDefinition.Load("titan").Weapon.Levels[2];
+
+        Assert.True(viper.Pierce);
+        Assert.Equal(2, viper.Shots.Length);
+        Assert.Equal(2, titan.Shots.Length);
+        Assert.Equal(0, titan.Missiles!.TurnDegrees);
+    }
 }

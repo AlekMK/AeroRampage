@@ -33,6 +33,7 @@ public class AeroRampageGame : Game
     private EffectArt _effects = null!;
     private int _section;
     private float _trail;
+    private float _time; // seconds since the game opened
     private bool _stageClear;
     private readonly AircraftDefinition[] _aircraft =
         Array.ConvertAll(AircraftDefinition.Ids, AircraftDefinition.Load);
@@ -139,6 +140,7 @@ public class AeroRampageGame : Game
         _commands.Update();
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         _background.Update(seconds);
+        _time += seconds;
 
         if (_inMenu)
         {
@@ -386,13 +388,8 @@ public class AeroRampageGame : Game
         _bases.DrawShots(_spriteBatch, _effects);
         _particles.Draw(_spriteBatch, _effects);
 
-        // Health: one green block per remaining hit.
-        for (var i = 0; i < _player.Health; i++)
-            _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 8, 10, 6), Color.LimeGreen);
-
-        // Weapon level: one gold bar per level.
-        for (var i = 0; i < _player.WeaponLevel; i++)
-            _spriteBatch.Draw(_pixel, new Rectangle(8 + i * 14, 18, 10, 3), Color.Gold);
+        Hud.Draw(_spriteBatch, _pixel, _topSprites[_chosen], _aircraft[_chosen],
+            _player.Health, _player.WeaponLevel, _time);
 
         if (!_player.IsAlive || _stageClear)
         {

@@ -41,25 +41,29 @@ public static class ShotPainter
         for (var i = 0; i < shots.Count; i++)
         {
             var (center, angle) = Placement(shots, i);
-            Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(40, 8), angle,
-                Particles.Add(tint ?? Color.Red, 1f));
-            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(28, 2.2f), angle,
+            var color = tint ?? Color.Red;
+            // Piercing beams are longer, thicker and hotter.
+            var size = shots.Pierces(i) ? new Vector2(1.4f, 1.6f) : Vector2.One;
+            Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(40, 8) * size, angle,
+                Particles.Add(color, 1f));
+            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(28, 2.2f) * size, angle,
                 tint ?? Color.OrangeRed);
-            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(24, 0.9f), angle, Color.White);
+            Particles.Stamp(spriteBatch, art.Core, center, new Vector2(24, 0.9f) * size, angle,
+                Color.White);
         }
     }
 
     public static void Missiles(
-        SpriteBatch spriteBatch, EffectArt art, BulletPool shots, bool friendly = false)
+        SpriteBatch spriteBatch, EffectArt art, BulletPool shots, Color? friendly = null)
     {
         for (var i = 0; i < shots.Count; i++)
         {
             var (center, angle) = Placement(shots, i);
             var back = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * -9f;
             Particles.Stamp(spriteBatch, art.Glow, center + back, new Vector2(12, 7), angle,
-                Particles.Add(friendly ? Color.DeepSkyBlue : Color.Orange, 1f));
+                Particles.Add(friendly ?? Color.Orange, 1f));
             Particles.Stamp(spriteBatch, art.Missile, center, new Vector2(16, 6), angle,
-                friendly ? new Color(165, 215, 255) : Color.White);
+                friendly is { } tint ? Color.Lerp(tint, Color.White, 0.6f) : Color.White);
         }
     }
 

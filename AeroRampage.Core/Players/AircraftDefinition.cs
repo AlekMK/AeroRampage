@@ -9,6 +9,7 @@ namespace AeroRampage.Players;
 public sealed record AircraftDefinition(
     string Name,
     string Role,
+    string Accent,
     AircraftRatings Ratings,
     float Speed,
     int MaxHealth,
@@ -30,7 +31,7 @@ public sealed record AircraftDefinition(
             ?? throw new InvalidDataException("Aircraft data is empty.");
 
         if (string.IsNullOrWhiteSpace(aircraft.Name) ||
-            aircraft.Role is null || aircraft.Ratings is null || aircraft.Speed <= 0 || aircraft.MaxHealth <= 0 || aircraft.SafeSeconds < 0 ||
+            aircraft.Role is null || aircraft.Accent is not { Length: 6 } || aircraft.Ratings is null || aircraft.Speed <= 0 || aircraft.MaxHealth <= 0 || aircraft.SafeSeconds < 0 ||
             aircraft.Sprite is null || aircraft.Sprite.Width <= 0 || aircraft.Sprite.Height <= 0 ||
             aircraft.Hitbox is null || aircraft.Hitbox.Width <= 0 || aircraft.Hitbox.Height <= 0 ||
             aircraft.Muzzle is null || aircraft.Weapon is null ||
@@ -50,7 +51,7 @@ public sealed record AircraftDefinition(
             if (level is null || level.FireInterval <= 0 || level.Damage <= 0 ||
                 level.Shots is not { Length: > 0 } ||
                 level.Missiles is { } missiles && (missiles.Interval <= 0 || missiles.Damage <= 0 ||
-                    missiles.Speed <= 0 || missiles.TurnDegrees <= 0 || missiles.Shots is not { Length: > 0 }))
+                    missiles.Speed <= 0 || missiles.TurnDegrees < 0 || missiles.Shots is not { Length: > 0 }))
                 return false;
 
         return true;
@@ -72,7 +73,7 @@ public sealed record WeaponDefinition(
     public const int LevelCount = 3;
 }
 
-/// <summary>Missiles is set on levels that also launch guided missiles.</summary>
+/// <summary>Missiles is set on levels that also launch missiles.</summary>
 public sealed record WeaponLevel(
     float FireInterval, int Damage, Shot[] Shots, MissileDefinition? Missiles = null,
     bool Pierce = false);
@@ -83,7 +84,7 @@ public enum ShotStyle { Plasma, Laser, HeavyPlasma }
 /// <summary>Strengths from 1 to 5, shown when picking an aircraft.</summary>
 public sealed record AircraftRatings(int Firepower, int Speed, int Defense, int Spread);
 
-/// <summary>Guided missiles, launched on their own timer. TurnDegrees is per second.</summary>
+/// <summary>Missiles on their own timer. TurnDegrees is per second; 0 flies unguided.</summary>
 public sealed record MissileDefinition(
     float Interval, int Damage, float Speed, float TurnDegrees, Shot[] Shots);
 

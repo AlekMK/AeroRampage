@@ -72,6 +72,8 @@ public class BulletPool
 
     public Rectangle AreaOf(int index) => AreaOf(_bullets[index]);
 
+    public bool Pierces(int index) => _bullets[index].Pierce;
+
     /// <summary>The direction a bullet is flying, in radians.</summary>
     public float AngleOf(int index) =>
         MathF.Atan2(_bullets[index].Velocity.Y, _bullets[index].Velocity.X);
