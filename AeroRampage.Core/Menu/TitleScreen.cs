@@ -22,8 +22,9 @@ public sealed class TitleScreen
     private static readonly string[] Labels = ["CONTINUE", "START", "EXIT"];
 
     private readonly AircraftDefinition[] _aircraft;
-    private int _button = 1;
-    private bool _onButtons; // which row the arrows move along: aircraft, or the buttons below
+    // The arrows move over a grid of three columns: aircraft on top, buttons below.
+    private int _column;
+    private bool _onButtons;
     private bool _canContinue;
     private string _status = "";
 
@@ -38,7 +39,7 @@ public sealed class TitleScreen
         Selected = selected;
         _canContinue = canContinue;
         _status = status;
-        _button = canContinue ? 0 : 1;
+        _column = selected;
         _onButtons = false;
     }
 
@@ -50,19 +51,17 @@ public sealed class TitleScreen
         var count = _aircraft.Length;
         if (input.Up) _onButtons = false;
         if (input.Down) _onButtons = true;
-        var step = (input.Right ? 1 : 0) - (input.Left ? 1 : 0);
-        if (step != 0)
-        {
-            if (_onButtons) MoveButton(step);
-            else Selected = (Selected + step + count) % count;
-        }
+        if (input.Left) _column = (_column + count - 1) % count;
+        if (input.Right) _column = (_column + 1) % count;
+        // The plane under the cursor is the chosen one; it stays chosen on the buttons.
+        if (!_onButtons) Selected = _column;
 
         if (click is { } point)
         {
             for (var i = 0; i < count; i++)
                 if (Card(i).Contains(point))
                 {
-                    Selected = i;
+                    Selected = _column = i;
                     _onButtons = false;
                 }
             for (var i = 0; i < Actions.Length; i++)
@@ -71,9 +70,9 @@ public sealed class TitleScreen
         }
 
         if (!input.Confirm) return MenuAction.None;
-        if (_onButtons) return Actions[_button];
+        if (_onButtons) return Enabled(_column) ? Actions[_column] : MenuAction.None;
 
-        _onButtons = true; // confirming a plane goes on to the buttons
+        _onButtons = true; // confirming a plane goes down to the button below it
         return MenuAction.None;
     }
 
@@ -109,14 +108,14 @@ public sealed class TitleScreen
         for (var i = 0; i < Actions.Length; i++)
         {
             var button = Button(i);
-            var focused = _onButtons && i == _button;
+            var focused = _onButtons && i == _column;
             Box(spriteBatch, pixel, button, focused ? Color.Gold : Color.SlateGray);
             PixelText.DrawCentered(spriteBatch, pixel, Labels[i], button.Center.X, button.Y + 4, 2,
                 !Enabled(i) ? Color.Gray : focused ? Color.Gold : Color.White);
         }
 
         PixelText.DrawCentered(spriteBatch, pixel, _status, 240, 244, 1, Color.White);
-        PixelText.DrawCentered(spriteBatch, pixel, "UP/DOWN: ROW  LEFT/RIGHT: CHOOSE  ENTER: OK",
+        PixelText.DrawCentered(spriteBatch, pixel, "ARROWS: MOVE  ENTER: OK  ESC: EXIT",
             240, 258, 1, Color.LightGray);
     }
 
@@ -125,12 +124,6 @@ public sealed class TitleScreen
     private static Rectangle Button(int index) => new(12 + index * 156, ButtonTop, CardWidth, ButtonHeight);
 
     private bool Enabled(int button) => Actions[button] != MenuAction.Continue || _canContinue;
-
-    private void MoveButton(int step)
-    {
-        do _button = (_button + step + Actions.Length) % Actions.Length;
-        while (!Enabled(_button));
-    }
 
     private static void Box(SpriteBatch spriteBatch, Texture2D pixel, Rectangle area, Color edge)
     {
