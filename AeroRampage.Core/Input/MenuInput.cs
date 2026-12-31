@@ -25,6 +25,7 @@ public sealed class MenuInput
     public bool Down => Key(Keys.Down) || Key(Keys.S) || Pad(Buttons.DPadDown) || Pad(Buttons.LeftThumbstickDown);
     public bool Confirm => Key(Keys.Enter) || Key(Keys.Space) || Pad(Buttons.A) || Pad(Buttons.Start);
     public bool Back => Key(Keys.Escape) || Pad(Buttons.Back);
+    public bool Pause => Back || Key(Keys.P) || Pad(Buttons.Start);
 
     /// <summary>Starts again after a run; not the fire button, which may still be held.</summary>
     public bool Restart => Key(Keys.Enter) || Pad(Buttons.Start);

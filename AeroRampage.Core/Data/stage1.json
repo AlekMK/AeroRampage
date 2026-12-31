@@ -1,6 +1,8 @@
 {
   "name": "Mountain Skies",
   "basesFireFromSection": 1,
+  "weaponDropKills": 24,
+  "healthDropKills": 50,
   "bases": [
     { "sprite": "base_radar", "width": 120, "height": 57, "hitbox": { "x": 0, "y": 0, "width": 120, "height": 57 } },
     { "sprite": "base_tower", "width": 52, "height": 69, "hitbox": { "x": 12, "y": 2, "width": 28, "height": 67 },

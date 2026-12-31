@@ -32,6 +32,8 @@ public class AeroRampageGame : Game
     private readonly ProgressStore _progress = new(ProgressStore.DefaultPath);
     private readonly TitleScreen _title;
     private bool _inMenu;
+    private readonly PauseScreen _pause = new();
+    private bool _paused;
     private int _chosen; // index of the aircraft being flown
     private StageRun _run = null!; // only set while a stage is being flown
     private int _shownScore;
@@ -58,6 +60,7 @@ public class AeroRampageGame : Game
         };
         Window.AllowUserResizing = true;
         IsMouseVisible = true;
+        Deactivated += (_, _) => Pause(); // switching to another window pauses a run
         _fixedSeed = seed;
         _title = new TitleScreen(_aircraft);
         _chosen = Math.Max(0, Array.IndexOf(AircraftDefinition.Ids, _progress.Progress.Aircraft));
@@ -84,7 +87,9 @@ public class AeroRampageGame : Game
             new EffectArt(GraphicsDevice),
             Array.ConvertAll(_stage.Bases, item => LoadTexture($"Assets.{item.Sprite}.png")),
             Array.ConvertAll(_enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png")),
-            LoadBossSprites());
+            LoadBossSprites(),
+            LoadTexture("Assets.pickup_weapon.png"),
+            LoadTexture("Assets.pickup_health.png"));
     }
 
     private LeviathanSprites LoadBossSprites()
@@ -118,6 +123,13 @@ public class AeroRampageGame : Game
     protected override void Update(GameTime gameTime)
     {
         _commands.Update();
+        if (_paused)
+        {
+            if (IsActive) UpdatePause();
+            base.Update(gameTime);
+            return;
+        }
+
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         _background.Update(seconds);
 
@@ -125,13 +137,15 @@ public class AeroRampageGame : Game
         {
             if (IsActive) UpdateMenu();
         }
-        else if (_commands.Back)
+        else if (_run.IsOver && _commands.Back)
             OpenMenu();
         else if (_run.IsOver && _commands.Restart)
         {
             if (_run.IsClear) OpenMenu();
             else StartRun();
         }
+        else if (_commands.Pause)
+            Pause();
         else
             UpdateRun(seconds);
 
@@ -153,19 +167,38 @@ public class AeroRampageGame : Game
         Window.Title = $"Aero Rampage - Score {_shownScore} - Seed {_run.Seed}";
     }
 
+    private void Pause()
+    {
+        if (_inMenu || _paused || _run.IsOver) return;
+        _paused = true;
+        _pause.Open();
+    }
+
+    private void UpdatePause()
+    {
+        var action = _pause.Update(_commands, ClickInGame());
+        if (action == PauseAction.None) return;
+
+        _paused = false;
+        if (action == PauseAction.Quit) OpenMenu();
+    }
+
+    // Where the mouse was just clicked, in game units; null outside the picture.
+    private Point? ClickInGame()
+    {
+        if (_commands.Click is not { } mouse) return null;
+
+        var view = ViewArea();
+        if (view.Width <= 0 || !view.Contains(mouse)) return null;
+
+        return new Point(
+            (mouse.X - view.X) * VirtualWidth / view.Width,
+            (mouse.Y - view.Y) * VirtualHeight / view.Height);
+    }
+
     private void UpdateMenu()
     {
-        Point? click = null;
-        if (_commands.Click is { } mouse)
-        {
-            var view = ViewArea();
-            if (view.Width > 0 && view.Contains(mouse))
-                click = new Point(
-                    (mouse.X - view.X) * VirtualWidth / view.Width,
-                    (mouse.Y - view.Y) * VirtualHeight / view.Height);
-        }
-
-        var action = _title.Update(_commands, click);
+        var action = _title.Update(_commands, ClickInGame());
         if (action == MenuAction.None) return;
         if (action == MenuAction.Exit)
         {
@@ -199,6 +232,7 @@ public class AeroRampageGame : Game
             from, _startAtBoss);
         _run.CheckpointReached += _progress.ReachCheckpoint;
         _inMenu = false;
+        _paused = false;
         UpdateTitle();
     }
 
@@ -243,6 +277,7 @@ public class AeroRampageGame : Game
     private void DrawStage()
     {
         _run.Draw(_spriteBatch, _art, _shipSprites[_chosen], _topSprites[_chosen]);
+        if (_paused) _pause.Draw(_spriteBatch, _pixel);
         if (!_run.IsOver) return;
 
         PixelText.DrawCentered(_spriteBatch, _pixel, _run.IsClear ? "STAGE CLEAR" : "GAME OVER",

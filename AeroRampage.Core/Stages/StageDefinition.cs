@@ -11,7 +11,9 @@ public sealed record StageDefinition(
     string Name,
     SectionDefinition[] Sections,
     BaseDefinition[] Bases,
-    int BasesFireFromSection = 0)
+    int BasesFireFromSection = 0,
+    int WeaponDropKills = 24,
+    int HealthDropKills = 50)
 {
     public int TotalWaves
     {
@@ -47,6 +49,9 @@ public sealed record StageDefinition(
                         throw new InvalidDataException("A group needs an enemy and a count.");
             }
         }
+
+        if (stage.WeaponDropKills <= 0 || stage.HealthDropKills <= 0)
+            throw new InvalidDataException($"Stage '{stage.Name}' has an invalid drop rate.");
 
         if (stage.Bases is not { Length: > 0 })
             throw new InvalidDataException("Stage data needs buildings.");

@@ -18,11 +18,9 @@ Status: Stage 1 is playable from the title screen to LEVIATHAN. Items marked "pr
 ## Left for Stage 1
 Needed before it can be called finished:
 1. Sound and music: there is none.
-2. Pause: Escape leaves the run for the title screen (Continue resumes from the last part).
-3. Balance: play through with each aircraft. Viper and Titan values are a first pass.
+2. Balance: play through with each aircraft. Viper and Titan values are a first pass.
 
 Polish:
-- The weapon pickup is a placeholder gold square.
 - Shots, missiles and explosions are painted in code until there is sprite art.
 
 Specified, waiting for a request:
@@ -63,7 +61,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 8b | LEVIATHAN Siege, Overload and destruction (done) | Boss can be defeated |
 | 8c | Stage 1: background, four enemy types, ending (done) | Stage can be completed |
 | 8d | Title screen, three aircraft, saved progress (done) | Continue resumes a run |
-| 9 | Sound, pause and balance for Stage 1 (proposed) | A full run feels finished |
+| 9 | Sound and balance for Stage 1 (proposed) | A full run feels finished |
 | 10 | Android build with touch | Playable on a real phone |
 | 11+ | Special abilities, formation drones, Stage 2, publishing | Planned one at a time |
 
@@ -94,10 +92,11 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 ## Title screen and aircraft selection
 
 - The game opens on a title screen: pick Falcon, Viper or Titan (top view art), then Continue, Start or Exit. Keyboard, gamepad and mouse.
-- Escape / Back in a run returns to the title screen; on the title screen it exits.
+- Escape, P, Back or Start pauses a run (as does switching windows); the pause menu resumes or returns to the title screen. Escape on the title screen exits.
 - With one stage, Continue resumes at the furthest part (or boss) reached, with the weapon level and score held there, in the aircraft picked. This differs from the "every stage starts at level 1" rule only for resuming; Start and Retry begin at level 1.
 - Progress is saved in the user's local app data as versioned JSON.
 - Viper (lasers, level 3 pierces what it destroys) and Titan (heavy plasma) are playable with first-pass balance. Special abilities and secondary weapons for them are not done.
 - Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
 - Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.
+- Pickups: a weapon upgrade every 24 kills and a one-hit repair every 50 (`stage1.json`). Each new section still repairs one hit. The drone power-up is not used in Stage 1.

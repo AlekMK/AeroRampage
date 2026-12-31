@@ -17,7 +17,9 @@ public sealed record StageArt(
     EffectArt Effects,
     Texture2D[] Bases,
     Texture2D[] Enemies,
-    LeviathanSprites Boss);
+    LeviathanSprites Boss,
+    Texture2D WeaponPickup,
+    Texture2D HealthPickup);
 
 /// <summary>
 /// One flight through a stage, from its first wave (or a checkpoint) to the boss. A retry is a
@@ -38,7 +40,7 @@ public sealed class StageRun
     private readonly Particles _particles = new();
     private readonly EnemyWaves _enemies;
     private readonly GroundBases _bases;
-    private readonly UpgradePickups _pickups = new();
+    private readonly Pickups _pickups;
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private readonly Func<bool> _passesThrough; // cached for the same reason
     private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
@@ -55,6 +57,7 @@ public sealed class StageRun
         int width, int height, int seed, Checkpoint? from = null, bool startAtBoss = false)
     {
         _stage = stage;
+        _pickups = new Pickups(stage.WeaponDropKills, stage.HealthDropKills);
         _bossDefinition = boss;
         _aircraft = aircraft;
         _width = width;
@@ -131,7 +134,7 @@ public sealed class StageRun
     {
         _bases.Draw(spriteBatch, art.Bases);
         _enemies.Draw(spriteBatch, art.Enemies, art.Effects);
-        _pickups.Draw(spriteBatch, art.Pixel);
+        _pickups.Draw(spriteBatch, art.WeaponPickup, art.HealthPickup, art.Effects);
         _boss?.Draw(spriteBatch, art.Boss, art.Pixel, art.Effects);
         // Above the boss, so shots flying over its armour stay visible.
         Player.DrawBullets(spriteBatch, art.Effects);
@@ -152,7 +155,9 @@ public sealed class StageRun
     private void CheckCollisions()
     {
         Player.ResolveHits(_hitByBullet, _passesThrough);
-        if (_pickups.TryCollect(Player.Bounds)) Player.UpgradeWeapon();
+        while (_pickups.TryCollect(Player.Bounds, out var pickup))
+            if (pickup == PickupKind.Weapon) Player.UpgradeWeapon();
+            else Player.Repair();
 
         if (_boss is { IsGone: true })
         {

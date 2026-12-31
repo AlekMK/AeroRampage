@@ -45,12 +45,24 @@ public class WeaponTests
     [Fact]
     public void Every_few_kills_drops_a_pickup_that_can_be_collected_once()
     {
-        var pickups = new UpgradePickups();
-        for (var i = 0; i < UpgradePickups.KillsPerDrop; i++)
+        var pickups = new Pickups(weaponEvery: 3, healthEvery: 100);
+        for (var i = 0; i < 3; i++)
             pickups.EnemyDestroyed(new Vector2(100, 100));
         var ship = new Rectangle(100, 100, 10, 10);
 
-        Assert.True(pickups.TryCollect(ship));
-        Assert.False(pickups.TryCollect(ship));
+        Assert.True(pickups.TryCollect(ship, out var kind));
+        Assert.Equal(PickupKind.Weapon, kind);
+        Assert.False(pickups.TryCollect(ship, out _));
+    }
+
+    [Fact]
+    public void Repairs_drop_on_their_own_count()
+    {
+        var pickups = new Pickups(weaponEvery: 100, healthEvery: 2);
+        pickups.EnemyDestroyed(new Vector2(100, 100));
+        pickups.EnemyDestroyed(new Vector2(100, 100));
+
+        Assert.True(pickups.TryCollect(new Rectangle(125, 105, 4, 4), out var kind));
+        Assert.Equal(PickupKind.Health, kind);
     }
 }
