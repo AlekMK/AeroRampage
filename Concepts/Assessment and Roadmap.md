@@ -91,3 +91,4 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 
 - Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
+- Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.

@@ -20,6 +20,7 @@ public class Player
     private readonly BulletPool _bullets;
     private readonly BulletPool _missiles = new(MaxMissiles, 7, 4);
     private float _missileCooldown;
+    private int _nextMissile; // which shot an alternating launcher fires next
     private Vector2 _position;
     private float _fireCooldown;
     private float _safeLeft; // seconds of blinking and safety left
@@ -58,6 +59,7 @@ public class Player
         _bullets.Clear();
         _missiles.Clear();
         _missileCooldown = 0;
+        _nextMissile = 0;
     }
 
     public void Update(float seconds, Func<Vector2, Vector2?>? findTarget = null)
@@ -115,7 +117,12 @@ public class Player
                 break;
         }
         ShotPainter.Missiles(spriteBatch, art, _missiles,
-            _aircraft.Weapon.Style == ShotStyle.HeavyPlasma ? Color.Orange : Color.DeepSkyBlue);
+            _aircraft.Weapon.Style switch
+            {
+                ShotStyle.Laser => new Color(255, 45, 85),
+                ShotStyle.HeavyPlasma => Color.Orange,
+                _ => Color.DeepSkyBlue
+            });
     }
 
     /// <summary>Gives back one hit, up to the aircraft's maximum.</summary>
@@ -142,12 +149,14 @@ public class Player
     {
         if (_aircraft.Weapon.Levels[WeaponLevel - 1].Missiles is not { } missiles) return;
 
-        Launch(_missiles, missiles.Shots, missiles.Speed, missiles.Damage,
+        ReadOnlySpan<Shot> shots = missiles.Shots;
+        if (missiles.Alternate) shots = shots.Slice(_nextMissile++ % shots.Length, 1);
+        Launch(_missiles, shots, missiles.Speed, missiles.Damage,
             MathHelper.ToRadians(missiles.TurnDegrees));
         _missileCooldown = missiles.Interval;
     }
 
-    private void Launch(BulletPool pool, Shot[] shots, float speed, int damage, float turnRate,
+    private void Launch(BulletPool pool, ReadOnlySpan<Shot> shots, float speed, int damage, float turnRate,
         bool pierce = false)
     {
         var muzzle = _position + new Vector2(_aircraft.Muzzle.X, _aircraft.Muzzle.Y);

@@ -70,7 +70,24 @@
             "offsetY": 3,
             "angle": 0
           }
-        ]
+        ],
+        "missiles": {
+          "interval": 2.0,
+          "damage": 3,
+          "speed": 230,
+          "turnDegrees": 220,
+          "alternate": true,
+          "shots": [
+            {
+              "offsetY": -4,
+              "angle": -20
+            },
+            {
+              "offsetY": 5,
+              "angle": 20
+            }
+          ]
+        }
       }
     ]
   }

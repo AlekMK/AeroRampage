@@ -84,9 +84,13 @@ public enum ShotStyle { Plasma, Laser, HeavyPlasma }
 /// <summary>Strengths from 1 to 5, shown when picking an aircraft.</summary>
 public sealed record AircraftRatings(int Firepower, int Speed, int Defense, int Spread);
 
-/// <summary>Missiles on their own timer. TurnDegrees is per second; 0 flies unguided.</summary>
+/// <summary>
+/// Missiles on their own timer. TurnDegrees is per second; 0 flies unguided. With Alternate,
+/// each launch fires just one of the shots, taking them in turn.
+/// </summary>
 public sealed record MissileDefinition(
-    float Interval, int Damage, float Speed, float TurnDegrees, Shot[] Shots);
+    float Interval, int Damage, float Speed, float TurnDegrees, Shot[] Shots,
+    bool Alternate = false);
 
 /// <summary>One bullet of a volley. Angle is in degrees; positive points down.</summary>
 public sealed record Shot(float OffsetY, float Angle);

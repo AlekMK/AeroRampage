@@ -11,7 +11,7 @@ For example, the player starts with Falcon at Level 1. During gameplay, enemies 
 | Aircraft | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
 | 🔵 **Falcon** | 2 plasma shots | 4 plasma shots | 6 plasma shots + homing improvement |
-| 🔴 **Viper** | Single rapid laser | Dual rapid lasers | Dual lasers + piercing shots |
+| 🔴 **Viper** | Single rapid laser | Dual rapid lasers | Dual lasers + piercing shots + 1 homing missile |
 | 🟡 **Titan** | Single heavy plasma shot | Dual heavy plasma shots | Dual heavy plasma + spread missiles |
 
 These are example configurations, not finalized balancing values.
@@ -43,7 +43,7 @@ Each aircraft should retain its unique combat style.
 
 - **Level 1:** Single rapid laser.
 - **Level 2:** Two parallel lasers.
-- **Level 3:** Two lasers with additional piercing capability.
+- **Level 3:** Two lasers with additional piercing capability, plus one homing missile every 2 seconds, alternating sides.
 
 ### Titan: Heavy Damage
 
