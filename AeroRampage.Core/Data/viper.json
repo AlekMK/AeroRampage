@@ -9,7 +9,7 @@
     "spread": 2
   },
   "speed": 235,
-  "maxHealth": 3,
+  "maxHealth": 4,
   "safeSeconds": 1.5,
   "sprite": {
     "x": 0,
