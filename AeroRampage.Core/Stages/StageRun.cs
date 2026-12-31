@@ -116,11 +116,10 @@ public sealed class StageRun
         _bases.Update(seconds, Player.Center,
             armed: _boss is null && _enemies.Section >= _stage.BasesFireFromSection);
 
-        // Each new section patches the ship up a little.
+        // Each new section is a point to continue from.
         if (_enemies.Section != _section)
         {
             _section = _enemies.Section;
-            Player.Repair();
             SaveCheckpoint(_section);
         }
 

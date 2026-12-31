@@ -73,7 +73,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - Falcon fires 2, 4 and 4 plasma shots at weapon levels 1-3; level 3 adds 2 guided missiles every 1.2 seconds.
 - Stage 1 enemies (`Data/enemies.json`): Drone (small, fast, unarmed), Attack Helicopter (bullets), Interceptor (laser), Gunship (bullets, every 4th shot a missile).
 - Boss weak points: live ones block shots, destroyed ones never do. Each phase only opens its own weak points.
-- Stage 1 is 90 waves in six sections, easy to mixed (`Data/stage1.json`), then LEVIATHAN, then "Stage clear". About 5 minutes before the boss. Each new section repairs one hit; Falcon takes 5, Viper 3, Titan 8.
+- Stage 1 is 90 waves in six sections, easy to mixed (`Data/stage1.json`), then LEVIATHAN, then "Stage clear". About 5 minutes before the boss. Only health power-ups repair; Falcon takes 5, Viper 3, Titan 8.
 - Towers (guns) and bunkers (missiles) fire from section 2 and can be destroyed. Radar stations are scenery; buildings are not solid.
 - Shots, missiles, explosions and smoke are drawn from textures painted in code, until there is sprite art.
 - Stage 1 background: code-drawn sky, cloud art, two ranges from the four mountain sprites (far one faded at load), Bunker/Radar/Tower as the front parallax layer. Decoration only.
@@ -99,4 +99,4 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
 - Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.
-- Pickups: a weapon upgrade every 24 kills and a one-hit repair every 50 (`stage1.json`). Each new section still repairs one hit. The drone power-up is not used in Stage 1.
+- Pickups: a weapon upgrade every 35 kills and a one-hit repair every 50 (`stage1.json`). The drone power-up is not used in Stage 1.
