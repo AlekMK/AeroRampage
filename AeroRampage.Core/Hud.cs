@@ -9,8 +9,8 @@ namespace AeroRampage;
 /// <summary>Health and weapon level, top left, in the colour of the aircraft being flown.</summary>
 public static class Hud
 {
-    private const int BarLeft = 50;
-    private const int HealthWidth = 68;
+    private const int BarLeft = 22;
+    private const int HealthWidth = 40;
     private const float Slant = 0.6f; // how far a bar leans, per unit of height
 
     /// <param name="topSprite">The aircraft seen from above, nose up; used as its emblem.</param>
@@ -23,30 +23,26 @@ public static class Hud
         var back = new Color(8, 14, 28) * 0.72f;
 
         // Plate, with the accent down its left side and along the bottom.
-        Slanted(spriteBatch, pixel, 5, 5, 122, 32, back);
-        spriteBatch.Draw(pixel, new Rectangle(5, 5, 2, 32), accent);
-        spriteBatch.Draw(pixel, new Rectangle(5, 36, 80, 1), accent * 0.8f);
+        Slanted(spriteBatch, pixel, 4, 4, 58, 17, back);
+        spriteBatch.Draw(pixel, new Rectangle(4, 4, 1, 17), accent);
+        spriteBatch.Draw(pixel, new Rectangle(4, 20, 40, 1), accent * 0.8f);
 
         // Emblem: the top view turned to point right.
-        spriteBatch.Draw(topSprite, new Vector2(21, 21), null, Color.White, MathHelper.PiOver2,
-            new Vector2(topSprite.Width, topSprite.Height) / 2f, 24f / topSprite.Height,
+        spriteBatch.Draw(topSprite, new Vector2(13, 12), null, Color.White, MathHelper.PiOver2,
+            new Vector2(topSprite.Width, topSprite.Height) / 2f, 14f / topSprite.Height,
             SpriteEffects.None, 0f);
 
         // One health cell per hit the aircraft can take; the last one pulses.
         var cell = HealthWidth / (float)aircraft.MaxHealth;
         var low = health == 1 && (int)(seconds * 4) % 2 == 0;
-        PixelText.Draw(spriteBatch, pixel, "HP", 36, 12, 1, Color.White);
         for (var i = 0; i < aircraft.MaxHealth; i++)
-            Cell(spriteBatch, pixel, BarLeft + i * cell, 10, cell - 2, 9,
+            Cell(spriteBatch, pixel, BarLeft + i * cell, 7, cell - 1, 5,
                 i < health ? (low ? Color.White : accent) : Color.White * 0.14f);
 
-        PixelText.Draw(spriteBatch, pixel, "WP", 36, 26, 1, Color.White);
+        // Weapon level: one thin bar per level.
         for (var i = 0; i < WeaponDefinition.LevelCount; i++)
-            Cell(spriteBatch, pixel, BarLeft + i * 16, 25, 14, 6,
+            Cell(spriteBatch, pixel, BarLeft + i * 10, 15, 9, 3,
                 i < weaponLevel ? accent : Color.White * 0.14f);
-        PixelText.Draw(spriteBatch, pixel,
-            weaponLevel == WeaponDefinition.LevelCount ? "MAX" : $"LV{weaponLevel}",
-            101, 26, 1, weaponLevel == WeaponDefinition.LevelCount ? accent : Color.White);
     }
 
     // A slanted bar with a light strip along the top, so it looks lit.
