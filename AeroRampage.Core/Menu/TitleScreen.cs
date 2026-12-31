@@ -23,6 +23,7 @@ public sealed class TitleScreen
 
     private readonly AircraftDefinition[] _aircraft;
     private int _button = 1;
+    private bool _onButtons; // which row the arrows move along: aircraft, or the buttons below
     private bool _canContinue;
     private string _status = "";
 
@@ -38,6 +39,7 @@ public sealed class TitleScreen
         _canContinue = canContinue;
         _status = status;
         _button = canContinue ? 0 : 1;
+        _onButtons = false;
     }
 
     /// <param name="click">A click in game units, if there was one.</param>
@@ -46,22 +48,33 @@ public sealed class TitleScreen
         if (input.Back) return MenuAction.Exit;
 
         var count = _aircraft.Length;
-        if (input.Left) Selected = (Selected + count - 1) % count;
-        if (input.Right) Selected = (Selected + 1) % count;
-        if (input.Up) Move(-1);
-        if (input.Down) Move(1);
+        if (input.Up) _onButtons = false;
+        if (input.Down) _onButtons = true;
+        var step = (input.Right ? 1 : 0) - (input.Left ? 1 : 0);
+        if (step != 0)
+        {
+            if (_onButtons) MoveButton(step);
+            else Selected = (Selected + step + count) % count;
+        }
 
         if (click is { } point)
         {
             for (var i = 0; i < count; i++)
                 if (Card(i).Contains(point))
+                {
                     Selected = i;
+                    _onButtons = false;
+                }
             for (var i = 0; i < Actions.Length; i++)
                 if (Button(i).Contains(point) && Enabled(i))
                     return Actions[i];
         }
 
-        return input.Confirm ? Actions[_button] : MenuAction.None;
+        if (!input.Confirm) return MenuAction.None;
+        if (_onButtons) return Actions[_button];
+
+        _onButtons = true; // confirming a plane goes on to the buttons
+        return MenuAction.None;
     }
 
     /// <param name="topSprites">One top view per aircraft, in the same order.</param>
@@ -74,7 +87,8 @@ public sealed class TitleScreen
         {
             var aircraft = _aircraft[i];
             var card = Card(i);
-            Box(spriteBatch, pixel, card, i == Selected);
+            Box(spriteBatch, pixel, card,
+                i != Selected ? Color.SlateGray : _onButtons ? Color.White : Color.Gold);
             PixelText.DrawCentered(spriteBatch, pixel, aircraft.Name, card.Center.X, card.Y + 6, 2,
                 i == Selected ? Color.Gold : Color.White);
 
@@ -95,13 +109,14 @@ public sealed class TitleScreen
         for (var i = 0; i < Actions.Length; i++)
         {
             var button = Button(i);
-            Box(spriteBatch, pixel, button, i == _button);
+            var focused = _onButtons && i == _button;
+            Box(spriteBatch, pixel, button, focused ? Color.Gold : Color.SlateGray);
             PixelText.DrawCentered(spriteBatch, pixel, Labels[i], button.Center.X, button.Y + 4, 2,
-                !Enabled(i) ? Color.Gray : i == _button ? Color.Gold : Color.White);
+                !Enabled(i) ? Color.Gray : focused ? Color.Gold : Color.White);
         }
 
         PixelText.DrawCentered(spriteBatch, pixel, _status, 240, 244, 1, Color.White);
-        PixelText.DrawCentered(spriteBatch, pixel, "LEFT/RIGHT: PLANE  UP/DOWN: MENU  ENTER: OK",
+        PixelText.DrawCentered(spriteBatch, pixel, "UP/DOWN: ROW  LEFT/RIGHT: CHOOSE  ENTER: OK",
             240, 258, 1, Color.LightGray);
     }
 
@@ -111,15 +126,14 @@ public sealed class TitleScreen
 
     private bool Enabled(int button) => Actions[button] != MenuAction.Continue || _canContinue;
 
-    private void Move(int step)
+    private void MoveButton(int step)
     {
         do _button = (_button + step + Actions.Length) % Actions.Length;
         while (!Enabled(_button));
     }
 
-    private static void Box(SpriteBatch spriteBatch, Texture2D pixel, Rectangle area, bool selected)
+    private static void Box(SpriteBatch spriteBatch, Texture2D pixel, Rectangle area, Color edge)
     {
-        var edge = selected ? Color.Gold : Color.SlateGray;
         spriteBatch.Draw(pixel, area, new Color(10, 18, 36) * 0.8f);
         spriteBatch.Draw(pixel, new Rectangle(area.X, area.Y, area.Width, 1), edge);
         spriteBatch.Draw(pixel, new Rectangle(area.X, area.Bottom - 1, area.Width, 1), edge);
