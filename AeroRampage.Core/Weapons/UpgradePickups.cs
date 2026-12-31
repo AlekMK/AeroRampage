@@ -9,7 +9,7 @@ public class UpgradePickups
 {
     private const int Size = 12;
     private const float Speed = 45f;       // drifts left, slower than enemies
-    public const int KillsPerDrop = 8;
+    public const int KillsPerDrop = 24;
 
     private readonly List<Vector2> _pickups = new();
     private int _kills;
