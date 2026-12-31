@@ -37,7 +37,7 @@ Each aircraft should retain its unique combat style.
 
 - **Level 1:** Two straight plasma shots.
 - **Level 2:** Four shots with a slight spread.
-- **Level 3:** Six shots with wider coverage.
+- **Level 3:** Homing missile.
 
 ### Viper: Precision
 
@@ -49,7 +49,7 @@ Each aircraft should retain its unique combat style.
 
 - **Level 1:** One powerful plasma projectile.
 - **Level 2:** Two heavy projectiles.
-- **Level 3:** Three powerful projectiles with wider spread.
+- **Level 3:** Spread missiles.
 
 The goal is to make upgrades visually satisfying while maintaining each aircraft's identity.
 
