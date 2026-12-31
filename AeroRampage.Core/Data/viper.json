@@ -1,6 +1,7 @@
 {
   "name": "Viper",
   "role": "Speed Attacker",
+  "accent": "FF2D55",
   "ratings": {
     "firepower": 4,
     "speed": 5,

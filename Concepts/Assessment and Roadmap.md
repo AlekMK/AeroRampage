@@ -89,3 +89,5 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - Progress is saved in the user's local app data as versioned JSON.
 - Viper (lasers, level 3 pierces what it destroys) and Titan (heavy plasma) are playable with first-pass balance. Special abilities and secondary weapons for them are not done.
 
+- Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
+- The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).

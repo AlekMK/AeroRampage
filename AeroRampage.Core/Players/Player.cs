@@ -114,7 +114,8 @@ public class Player
                 ShotPainter.Plasma(spriteBatch, art, _bullets);
                 break;
         }
-        ShotPainter.Missiles(spriteBatch, art, _missiles, friendly: true);
+        ShotPainter.Missiles(spriteBatch, art, _missiles,
+            _aircraft.Weapon.Style == ShotStyle.HeavyPlasma ? Color.Orange : Color.DeepSkyBlue);
     }
 
     /// <summary>Gives back one hit, up to the aircraft's maximum.</summary>

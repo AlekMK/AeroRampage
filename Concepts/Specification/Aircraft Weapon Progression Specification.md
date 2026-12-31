@@ -12,7 +12,7 @@ For example, the player starts with Falcon at Level 1. During gameplay, enemies 
 |---|---|---|---|
 | 🔵 **Falcon** | 2 plasma shots | 4 plasma shots | 6 plasma shots + homing improvement |
 | 🔴 **Viper** | Single rapid laser | Dual rapid lasers | Dual lasers + piercing shots |
-| 🟡 **Titan** | Single heavy plasma shot | Dual heavy plasma shots | Triple plasma spread |
+| 🟡 **Titan** | Single heavy plasma shot | Dual heavy plasma shots | Dual heavy plasma + spread missiles |
 
 These are example configurations, not finalized balancing values.
 
@@ -49,7 +49,7 @@ Each aircraft should retain its unique combat style.
 
 - **Level 1:** One powerful plasma projectile.
 - **Level 2:** Two heavy projectiles.
-- **Level 3:** Three powerful projectiles with wider spread.
+- **Level 3:** Two heavy projectiles plus a fan of unguided missiles.
 
 The goal is to make upgrades visually satisfying while maintaining each aircraft's identity.
 
