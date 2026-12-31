@@ -1,6 +1,6 @@
 # Aero Rampage: Campaign & Bosses Design
 
-> **Status:** Future design proposal. Plan architectural support now; do not implement until explicitly requested. LEVIATHAN is the established Stage 1 boss; the other boss concepts are proposed.
+> **Status:** Future design proposal. Plan architectural support now; do not implement until explicitly requested. Stage 1 with LEVIATHAN and saved progress is implemented; later stages and bosses are proposed.
 
 ## 1. Campaign Structure
 

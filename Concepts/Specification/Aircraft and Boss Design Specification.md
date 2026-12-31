@@ -2,7 +2,7 @@
 
 ## 1. Visual Direction
 
-- Modern 3D look with realistic materials and lighting, shown as 2D sprites pre-rendered from 3D models.
+- Detailed, realistic look, shown as hand-made 2D sprites (decided; no 3D models).
 - Futuristic military aircraft with original designs.
 - Detailed mechanical structures, engines, weapons, and effects.
 - Fixed side-view gameplay camera.
@@ -308,6 +308,6 @@ Follow these requirements throughout development:
 6. **Balancing:** Adjust difficulty, weapon damage, movement speed, and survivability.
 7. **Polish:** Add detailed effects, audio, animations, and destruction sequences.
 
-**Important:** Treat the generated concept art as the visual design reference. The final 3D models must maintain consistent geometry across all viewing angles.
+**Important:** Treat the generated concept art as the visual design reference. Sprites must stay consistent across views.
 
 This specification defines the intended design, not completed functionality. The coding agent should inspect the existing project before implementing anything and preserve working systems wherever possible.

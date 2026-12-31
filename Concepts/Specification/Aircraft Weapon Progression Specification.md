@@ -1,6 +1,6 @@
 # Aero Rampage: Aircraft Weapon Progression Specification
 
-> **Status:** Falcon weapon levels are implemented: 2 plasma shots, 4 plasma shots, then 4 plasma shots plus 2 guided missiles (this replaces the 6-shot example below). Viper and Titan main weapons follow the table below. Special abilities are future work; do not implement until explicitly requested.
+> **Status:** Falcon weapon levels are implemented: 2 plasma shots, 4 plasma shots, then 4 plasma shots plus 2 guided missiles (one missile pair every 1.2 seconds). Viper and Titan main weapons follow the table below. Special abilities are future work; do not implement until explicitly requested.
 
 The idea is that each aircraft starts with basic weapons and becomes more powerful as the player collects upgrades during gameplay.
 
@@ -10,7 +10,7 @@ For example, the player starts with Falcon at Level 1. During gameplay, enemies 
 
 | Aircraft | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
-| 🔵 **Falcon** | 2 plasma shots | 4 plasma shots | 6 plasma shots + homing improvement |
+| 🔵 **Falcon** | 2 plasma shots | 4 plasma shots | 4 plasma shots + 2 homing missiles |
 | 🔴 **Viper** | Single rapid laser | Dual rapid lasers | Dual lasers + piercing shots + 1 homing missile |
 | 🟡 **Titan** | Single heavy plasma shot | Dual heavy plasma shots | Dual heavy plasma + spread missiles |
 

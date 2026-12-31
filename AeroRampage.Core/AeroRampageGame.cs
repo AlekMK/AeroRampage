@@ -8,7 +8,6 @@ using AeroRampage.Input;
 using AeroRampage.Menu;
 using AeroRampage.Players;
 using AeroRampage.Stages;
-using AeroRampage.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -21,20 +20,10 @@ public class AeroRampageGame : Game
     private const int VirtualWidth = 480;
     private const int VirtualHeight = 270;
     private const int RenderScale = 4;
-    private const int BossBonus = 1000;
-    private const string StageId = "stage1";
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly StageDefinition _stage = StageDefinition.LoadStage1();
     private Stage1Background _background = null!;
-    private Particles _particles = null!; // created by Restart
-    private GroundBases _bases = null!;   // created by Restart
-    private Texture2D[] _baseSprites = null!;
-    private EffectArt _effects = null!;
-    private int _section;
-    private float _trail;
-    private float _time; // seconds since the game opened
-    private bool _stageClear;
     private readonly AircraftDefinition[] _aircraft =
         Array.ConvertAll(AircraftDefinition.Ids, AircraftDefinition.Load);
     private readonly IPlayerInput _input =
@@ -44,26 +33,18 @@ public class AeroRampageGame : Game
     private readonly TitleScreen _title;
     private bool _inMenu;
     private int _chosen; // index of the aircraft being flown
-    private Player _player = null!; // created by Restart
+    private StageRun _run = null!; // only set while a stage is being flown
+    private int _shownScore;
     private readonly int? _fixedSeed;
     private readonly bool _startAtBoss;
-    private int _seed;
     private readonly EnemyDefinition[] _enemyTypes = EnemyDefinition.LoadAll();
-    private EnemyWaves _enemies = null!; // created by Restart
-    private Texture2D[] _enemySprites = null!;
     private readonly LeviathanDefinition _leviathan = LeviathanDefinition.Load();
-    private Leviathan? _boss;
-    private readonly UpgradePickups _pickups = new();
-    private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
-    private readonly Func<bool> _passesThrough; // cached for the same reason
-    private bool _destroyed; // whether the last hit destroyed its target
-    private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
     private SpriteBatch _spriteBatch = null!;
     private RenderTarget2D _screen = null!;
     private Texture2D _pixel = null!;
     private Texture2D[] _shipSprites = null!;
     private Texture2D[] _topSprites = null!;
-    private LeviathanSprites _leviathanSprites = null!;
+    private StageArt _art = null!;
 
     /// <param name="seed">Replays the same waves every run; random when omitted.</param>
     /// <param name="startAtBoss">For testing: the boss arrives at once.</param>
@@ -76,15 +57,12 @@ public class AeroRampageGame : Game
             PreferredBackBufferHeight = VirtualHeight * 3
         };
         Window.AllowUserResizing = true;
-        _hitByBullet = HitByBullet;
-        _findTarget = FindTarget;
-        _passesThrough = () => _destroyed;
+        IsMouseVisible = true;
         _fixedSeed = seed;
         _title = new TitleScreen(_aircraft);
-        IsMouseVisible = true;
         _chosen = Math.Max(0, Array.IndexOf(AircraftDefinition.Ids, _progress.Progress.Aircraft));
-        Restart();
-        if (!startAtBoss) OpenMenu();
+        if (startAtBoss) StartRun();
+        else OpenMenu();
     }
 
     protected override void LoadContent()
@@ -97,34 +75,36 @@ public class AeroRampageGame : Game
         _pixel.SetData(new[] { Color.White });
         _background = new Stage1Background(
             GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight);
-        _effects = new EffectArt(GraphicsDevice);
-        _baseSprites = Array.ConvertAll(
-            _stage.Bases, item => LoadTexture($"Assets.{item.Sprite}.png"));
         _shipSprites = Array.ConvertAll(
             AircraftDefinition.Ids, id => LoadTexture($"Assets.{id}.png"));
         _topSprites = Array.ConvertAll(
             AircraftDefinition.Ids, id => LoadTexture($"Assets.{id}_top.png"));
-        _enemySprites = Array.ConvertAll(
-            _enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png"));
-        _leviathanSprites = new LeviathanSprites(
+        _art = new StageArt(
+            _pixel,
+            new EffectArt(GraphicsDevice),
+            Array.ConvertAll(_stage.Bases, item => LoadTexture($"Assets.{item.Sprite}.png")),
+            Array.ConvertAll(_enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png")),
+            LoadBossSprites());
+    }
+
+    private LeviathanSprites LoadBossSprites()
+    {
+        Texture2D[] Damaged(string part, int count)
+        {
+            var pictures = new Texture2D[count];
+            for (var i = 0; i < count; i++)
+                pictures[i] = LoadTexture($"Assets.leviathan_{part}{i + 1}_damaged.png");
+            return pictures;
+        }
+
+        return new LeviathanSprites(
             LoadTexture("Assets.leviathan.png"),
             LoadTexture("Assets.leviathan_siege.png"),
             LoadTexture("Assets.leviathan_overload.png"),
             LoadTexture("Assets.leviathan_destroyed.png"),
-            [
-                LoadTexture("Assets.leviathan_turret1_damaged.png"),
-                LoadTexture("Assets.leviathan_turret2_damaged.png"),
-                LoadTexture("Assets.leviathan_turret3_damaged.png"),
-                LoadTexture("Assets.leviathan_turret4_damaged.png")
-            ],
-            [
-                LoadTexture("Assets.leviathan_bay1_damaged.png"),
-                LoadTexture("Assets.leviathan_bay2_damaged.png")
-            ],
-            [
-                LoadTexture("Assets.leviathan_engine1_damaged.png"),
-                LoadTexture("Assets.leviathan_engine2_damaged.png")
-            ],
+            Damaged("turret", _leviathan.Turrets.Length),
+            Damaged("bay", _leviathan.MissileBays.Length),
+            Damaged("engine", _leviathan.Engines.Length),
             LoadTexture("Assets.enemy_drone.png"),
             LoadTexture("Assets.drone_guardian.png"));
     }
@@ -140,130 +120,38 @@ public class AeroRampageGame : Game
         _commands.Update();
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         _background.Update(seconds);
-        _time += seconds;
 
         if (_inMenu)
         {
             if (IsActive) UpdateMenu();
-            base.Update(gameTime);
-            return;
         }
-
-        if (_commands.Back)
-        {
+        else if (_commands.Back)
             OpenMenu();
-            base.Update(gameTime);
-            return;
-        }
-
-        _particles.Update(seconds); // keeps burning after the game ends
-
-        // Game over or stage clear: the action freezes until the player restarts.
-        if (!_player.IsAlive || _stageClear)
+        else if (_run.IsOver && _commands.Restart)
         {
-            if (_commands.Restart)
-            {
-                if (_stageClear) OpenMenu();
-                else Restart();
-            }
-            base.Update(gameTime);
-            return;
+            if (_run.IsClear) OpenMenu();
+            else StartRun();
         }
-
-        _player.Update(seconds, _findTarget);
-        _trail -= seconds;
-        if (_trail <= 0)
-        {
-            _trail = 0.04f;
-            ShotPainter.Trail(_particles, _player.Missiles);
-        }
-        // The boss comes once every wave has flown past or been shot down.
-        var wavesDone = _enemies.AllSpawned;
-        if (_boss is null && (_startAtBoss || (wavesDone && _enemies.Count == 0)))
-        {
-            _boss = new Leviathan(_leviathan, VirtualWidth, VirtualHeight, _particles);
-            SaveCheckpoint(_stage.Sections.Length);
-        }
-
-        // No new waves during a boss fight or after the last one.
-        _enemies.Update(seconds, _player.Center, spawning: _boss is null && !wavesDone);
-        _boss?.Update(seconds, _player.Center);
-        _bases.Update(seconds, _player.Center,
-            armed: _boss is null && _enemies.Section >= _stage.BasesFireFromSection);
-
-        // Each new section patches the ship up a little.
-        if (_enemies.Section != _section)
-        {
-            _section = _enemies.Section;
-            _player.Repair();
-            SaveCheckpoint(_section);
-        }
-        _pickups.Update(seconds);
-        CheckCollisions();
+        else
+            UpdateRun(seconds);
 
         base.Update(gameTime);
     }
 
-    private void CheckCollisions()
+    private void UpdateRun(float seconds)
     {
-        _player.ResolveHits(_hitByBullet, _passesThrough);
-        if (_pickups.TryCollect(_player.Bounds)) _player.UpgradeWeapon();
-
-        if (_boss is { IsGone: true })
-        {
-            _boss = null;
-            AddScore(BossBonus);
-            _stageClear = true;
-            if (!_startAtBoss) _progress.CompleteStage(StageId);
-        }
-
-        // The ship is safe while it blinks after a crash.
-        if (_player.IsSafe) return;
-
-        if (_enemies.Hurts(_player.Bounds) || _bases.Hurts(_player.Bounds) ||
-            (_boss?.Hurts(_player.Bounds) ?? false))
-        {
-            _player.TakeHit();
-            _particles.Explode(_player.Center, _player.IsAlive ? 12 : 30);
-        }
-    }
-
-    // Waves stop during a boss fight, but stragglers can still be on screen.
-    private Vector2? FindTarget(Vector2 from) =>
-        _enemies.NearestAhead(from) ?? _boss?.NearestTargetAhead(from) ??
-        _bases.NearestAhead(from);
-
-    private bool HitByBullet(Rectangle bullet, int damage)
-    {
-        _destroyed = false;
-        if (!_enemies.TryHit(bullet, damage, out var kill))
-        {
-            if (_boss?.TryHit(bullet, damage) ?? false) return true;
-            if (!_bases.TryHit(bullet, damage, out var score)) return false;
-
-            if (score > 0) AddScore(score);
-            return true;
-        }
-
-        if (kill is { } destroyed)
-        {
-            _destroyed = true;
-            _pickups.EnemyDestroyed(destroyed.Position);
-            AddScore(destroyed.Score);
-        }
-
-        return true;
-    }
-
-    private void AddScore(int points)
-    {
-        _player.AddScore(points);
-        UpdateTitle();
+        var wasClear = _run.IsClear;
+        _run.Update(seconds);
+        if (_run.IsClear && !wasClear && !_startAtBoss) _progress.CompleteStage(StageRun.StageId);
+        if (_run.Player.Score != _shownScore) UpdateTitle();
     }
 
     // The seed is shown so an interesting run can be replayed with --seed.
-    private void UpdateTitle() =>
-        Window.Title = $"Aero Rampage - Score {_player.Score} - Seed {_seed}";
+    private void UpdateTitle()
+    {
+        _shownScore = _run.Player.Score;
+        Window.Title = $"Aero Rampage - Score {_shownScore} - Seed {_run.Seed}";
+    }
 
     private void UpdateMenu()
     {
@@ -287,8 +175,7 @@ public class AeroRampageGame : Game
 
         _chosen = _title.Selected;
         _progress.RememberAircraft(AircraftDefinition.Ids[_chosen]);
-        _inMenu = false;
-        Restart(action == MenuAction.Continue ? _progress.Progress.Checkpoint : null);
+        StartRun(action == MenuAction.Continue ? _progress.Progress.Checkpoint : null);
     }
 
     private void OpenMenu()
@@ -296,7 +183,7 @@ public class AeroRampageGame : Game
         _inMenu = true;
         var checkpoint = _progress.Progress.Checkpoint;
         var status = checkpoint is null
-            ? (_progress.IsCompleted(StageId) ? "STAGE 1 COMPLETE" : "")
+            ? (_progress.IsCompleted(StageRun.StageId) ? "STAGE 1 COMPLETE" : "")
             : checkpoint.Section >= _stage.Sections.Length
                 ? "CONTINUE: STAGE 1 BOSS"
                 : $"CONTINUE: STAGE 1 PART {checkpoint.Section + 1}/{_stage.Sections.Length}";
@@ -304,37 +191,14 @@ public class AeroRampageGame : Game
         Window.Title = "Aero Rampage";
     }
 
-    private void SaveCheckpoint(int section)
-    {
-        if (_startAtBoss) return; // test runs are not progress
-        _progress.ReachCheckpoint(
-            new Checkpoint(StageId, section, _player.WeaponLevel, _player.Score));
-    }
-
     /// <param name="from">Where to resume; the start of the stage when null.</param>
-    private void Restart(Checkpoint? from = null)
+    private void StartRun(Checkpoint? from = null)
     {
-        _player = new Player(_aircraft[_chosen], _input, VirtualWidth, VirtualHeight);
-        if (from is not null)
-        {
-            for (var level = 1; level < from.WeaponLevel; level++) _player.UpgradeWeapon();
-            _player.AddScore(from.Score);
-        }
-        if (_startAtBoss)
-        {
-            // Testing the boss: start with the full weapon, as a real run would have it.
-            _player.UpgradeWeapon();
-            _player.UpgradeWeapon();
-        }
-        _pickups.Reset();
-        _boss = null;
-        _stageClear = false;
-        _seed = _fixedSeed ?? Random.Shared.Next(100_000);
-        _particles = new Particles();
-        _enemies = new EnemyWaves(_enemyTypes, _stage, VirtualWidth, VirtualHeight,
-            _seed, _particles, from?.Section ?? 0);
-        _bases = new GroundBases(_stage.Bases, VirtualWidth, VirtualHeight, _seed, _particles);
-        _section = _enemies.Section;
+        _run = new StageRun(_stage, _enemyTypes, _leviathan, _aircraft[_chosen], _input,
+            VirtualWidth, VirtualHeight, _fixedSeed ?? Random.Shared.Next(100_000),
+            from, _startAtBoss);
+        _run.CheckpointReached += _progress.ReachCheckpoint;
+        _inMenu = false;
         UpdateTitle();
     }
 
@@ -378,26 +242,13 @@ public class AeroRampageGame : Game
 
     private void DrawStage()
     {
-        _bases.Draw(_spriteBatch, _baseSprites);
-        _enemies.Draw(_spriteBatch, _enemySprites, _effects);
-        _pickups.Draw(_spriteBatch, _pixel);
-        _boss?.Draw(_spriteBatch, _leviathanSprites, _pixel, _effects);
-        // Above the boss, so shots flying over its armour stay visible.
-        _player.DrawBullets(_spriteBatch, _effects);
-        _player.DrawShip(_spriteBatch, _shipSprites[_chosen]);
-        _bases.DrawShots(_spriteBatch, _effects);
-        _particles.Draw(_spriteBatch, _effects);
+        _run.Draw(_spriteBatch, _art, _shipSprites[_chosen], _topSprites[_chosen]);
+        if (!_run.IsOver) return;
 
-        Hud.Draw(_spriteBatch, _pixel, _topSprites[_chosen], _aircraft[_chosen],
-            _player.Health, _player.WeaponLevel, _time);
-
-        if (!_player.IsAlive || _stageClear)
-        {
-            PixelText.DrawCentered(_spriteBatch, _pixel, _stageClear ? "STAGE CLEAR" : "GAME OVER",
-                VirtualWidth / 2, 120, 6, Color.White);
-            PixelText.DrawCentered(_spriteBatch, _pixel,
-                _stageClear ? "ENTER: MENU" : "ENTER: RETRY   ESC: MENU",
-                VirtualWidth / 2, 160, 2, Color.White);
-        }
+        PixelText.DrawCentered(_spriteBatch, _pixel, _run.IsClear ? "STAGE CLEAR" : "GAME OVER",
+            VirtualWidth / 2, 120, 6, Color.White);
+        PixelText.DrawCentered(_spriteBatch, _pixel,
+            _run.IsClear ? "ENTER: MENU" : "ENTER: RETRY   ESC: MENU",
+            VirtualWidth / 2, 160, 2, Color.White);
     }
 }

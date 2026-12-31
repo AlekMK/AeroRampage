@@ -19,7 +19,7 @@ public sealed record LeviathanDefinition(
     TurretDefinition[] Turrets,
     float MissileSpeed,
     float MissileTurn,
-    float DroneInterval,
+    DroneDefinition Drones,
     BayDefinition[] MissileBays,
     ReactorDefinition Reactor,
     OverloadDefinition Overload,
@@ -36,7 +36,8 @@ public sealed record LeviathanDefinition(
         if (boss.Width <= 0 || boss.Height <= 0 || boss.MaxHealth <= 0 ||
             boss.EntrySpeed <= 0 || boss.ShotSpeed <= 0 ||
             boss.Hull is not { Length: > 0 } || boss.Turrets is not { Length: > 0 } ||
-            boss.MissileSpeed <= 0 || boss.MissileTurn < 0 || boss.DroneInterval <= 0 ||
+            boss.MissileSpeed <= 0 || boss.MissileTurn < 0 || boss.Drones is not { Max: > 0, Interval: > 0, Speed: > 0, Climb: >= 0,
+                StrikerHealth: > 0, StrikerFireInterval: > 0, GuardianHealth: > 0 } ||
             boss.MissileBays is not { Length: > 0 } || boss.Reactor?.Area is null ||
             boss.Reactor.Health <= 0 ||
             boss.Engines is not { Length: > 0 } || boss.EngineLoss < 0 ||
@@ -74,6 +75,20 @@ public sealed record LeviathanDefinition(
         return boss;
     }
 }
+
+/// <summary>
+/// The drones launched during the Siege. Strikers fly across and shoot; the one Guardian holds
+/// GuardianLead pixels ahead of the boss to block shots.
+/// </summary>
+public sealed record DroneDefinition(
+    int Max,
+    float Interval,
+    float Speed,
+    float Climb,
+    int StrikerHealth,
+    float StrikerFireInterval,
+    int GuardianHealth,
+    float GuardianLead);
 
 public sealed record TurretDefinition(
     Area Area,

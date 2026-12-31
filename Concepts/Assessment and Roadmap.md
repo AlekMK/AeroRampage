@@ -1,6 +1,6 @@
 # Aero Rampage: Assessment and Roadmap
 
-Status: written at the end of the proof of concept (PoC). Items marked "proposed" are not yet agreed.
+Status: Stage 1 is playable from the title screen to LEVIATHAN. Items marked "proposed" are not yet agreed.
 
 ## Decisions so far
 - Name: Aero Rampage (working name).
@@ -10,20 +10,31 @@ Status: written at the end of the proof of concept (PoC). Items marked "proposed
 - Follow `Specification/General Development Rules.md` for every change.
 
 ## Current state
-- One project, about 500 lines: movement, shooting, enemy waves, health, restart, one boss.
-- Reusable: action-style input (`PlayerInput`), virtual-resolution scaling, frame-rate-independent movement, `Starfield`.
-- Throwaway: rectangle art for enemies and effects, `PixelText`.
+- Title screen, Falcon, Viper and Titan with three weapon levels each, saved progress.
+- Stage 1: 90 seeded waves in six sections, armed ground bases, LEVIATHAN in three phases.
+- `AeroRampageGame` handles screens, saving and asset loading; `Stages/StageRun` plays one flight.
+- Aircraft, enemies, stage and boss values are data files. Rules that need no window have tests.
 
-## Risks and missing foundations
-1. Gameplay and platform entry point are now separate projects.
-2. `AeroRampageGame` holds player, weapon, collision, rules and drawing.
-3. Player state and input are now per player; co-op itself is not built.
-4. Falcon, enemy and boss values are data.
-5. Enemy waves are seeded (`--seed`); boss behaviour is not random.
-6. Only the player and aircraft data have tests.
-7. Player bullets are pooled; boss volleys are not yet.
-8. Rendering is 1920x1080 (logic stays in 480x270 units); phones are wider than 16:9.
-9. Only the Falcon, Stage 1 enemies and LEVIATHAN have sprites; no audio, menus, saving or touch input.
+## Left for Stage 1
+Needed before it can be called finished:
+1. Sound and music: there is none.
+2. Pause: Escape leaves the run for the title screen (Continue resumes from the last part).
+3. Balance: play through with each aircraft. Viper and Titan values are a first pass.
+
+Polish:
+- The weapon pickup is a placeholder gold square.
+- Shots, missiles and explosions are painted in code until there is sprite art.
+
+Specified, waiting for a request:
+- Special abilities: Energy Shield, Speed Boost, Shockwave Blast.
+- Tactical Formation Drones (suggested first appearance is Stage 1).
+
+After Stage 1: Android build with touch, then Stage 2.
+
+## Risks
+- Phones are wider than 16:9; the picture is letterboxed for now.
+- Enemy shots are pooled; enemies themselves are allocated as each wave arrives.
+- The stage background and stage id are specific to Stage 1; generalise when Stage 2 starts.
 
 ## Technology fit
 MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
@@ -51,25 +62,24 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 8 | LEVIATHAN phase 1 with four destructible turrets (done) | Destroyed turrets stop firing |
 | 8b | LEVIATHAN Siege, Overload and destruction (done) | Boss can be defeated |
 | 8c | Stage 1: background, four enemy types, ending (done) | Stage can be completed |
-| 9 | Android build with touch | Playable on a real phone |
-| 10+ | Shield and missiles, phases 2-3, Viper and Titan, stage saving, audio, publishing | Planned one at a time |
-
-## Smallest vertical slice (steps 1-8)
-A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat LEVIATHAN phase 1. Excluded: missiles, shield, aircraft selection, saving, drones, tunnels, co-op.
+| 8d | Title screen, three aircraft, saved progress (done) | Continue resumes a run |
+| 9 | Sound, pause and balance for Stage 1 (proposed) | A full run feels finished |
+| 10 | Android build with touch | Playable on a real phone |
+| 11+ | Special abilities, formation drones, Stage 2, publishing | Planned one at a time |
 
 ## Assumptions (proposed)
 - Primary weapon fires while the button is held; on touch it fires automatically.
 - Gameplay space is 16:9, with extra background on wider screens.
 - Component damage lowers LEVIATHAN's total health. Non-reactor components hold 65% of it, so phase 3 starts when all are gone.
 - In phase 1 all four turrets painted on the top deck can be destroyed; their damaged look is cut from the Phase 2 sprite. Each holds 7.5% of the health; with all destroyed the Siege begins.
-- Falcon fires 2, 4 and 4 plasma shots at weapon levels 1-3; level 3 adds 2 guided missiles every 0.9 seconds.
+- Falcon fires 2, 4 and 4 plasma shots at weapon levels 1-3; level 3 adds 2 guided missiles every 1.2 seconds.
 - Stage 1 enemies (`Data/enemies.json`): Drone (small, fast, unarmed), Attack Helicopter (bullets), Interceptor (laser), Gunship (bullets, every 4th shot a missile).
 - Boss weak points: live ones block shots, destroyed ones never do. Each phase only opens its own weak points.
-- Stage 1 is 90 waves in six sections, easy to mixed (`Data/stage1.json`), then LEVIATHAN, then "Stage clear". About 5 minutes before the boss. Each new section repairs one hit; Falcon takes 5.
+- Stage 1 is 90 waves in six sections, easy to mixed (`Data/stage1.json`), then LEVIATHAN, then "Stage clear". About 5 minutes before the boss. Each new section repairs one hit; Falcon takes 5, Viper 3, Titan 8.
 - Towers (guns) and bunkers (missiles) fire from section 2 and can be destroyed. Radar stations are scenery; buildings are not solid.
 - Shots, missiles, explosions and smoke are drawn from textures painted in code, until there is sprite art.
 - Stage 1 background: code-drawn sky, cloud art, two ranges from the four mountain sprites (far one faded at load), Bunker/Radar/Tower as the front parallax layer. Decoration only.
-- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to six drones: Strikers (2 hits, shoot) and one Guardian (6 hits, blocks shots in front of the boss).
+- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to six drones: Strikers (2 hits, shoot) and one Guardian (4 hits, blocks shots in front of the boss).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.
 - `--boss` starts the game at LEVIATHAN for testing.
@@ -88,7 +98,6 @@ A short Stage 1: fly the Falcon, fight seeded waves, collect upgrades, then beat
 - With one stage, Continue resumes at the furthest part (or boss) reached, with the weapon level and score held there, in the aircraft picked. This differs from the "every stage starts at level 1" rule only for resuming; Start and Retry begin at level 1.
 - Progress is saved in the user's local app data as versioned JSON.
 - Viper (lasers, level 3 pierces what it destroys) and Titan (heavy plasma) are playable with first-pass balance. Special abilities and secondary weapons for them are not done.
-
 - Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
 - Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.

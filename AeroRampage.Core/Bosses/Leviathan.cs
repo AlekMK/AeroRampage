@@ -32,14 +32,7 @@ public class Leviathan
     private const float WreckSeconds = 4f;
     private const float BurstGap = 0.35f;
     private const int Bursts = 3;
-    private const int MaxDrones = 6;
     private const int LaneMargin = 3; // weak points are a little taller to shots than drawn
-    private const float DroneSpeed = 70f;
-    private const float DroneClimb = 30f;
-    private const int StrikerHealth = 2;
-    private const float StrikerFireInterval = 1.6f;
-    private const int GuardianHealth = 4;
-    private const float GuardianLead = 30f; // how far ahead of the boss it holds
 
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
@@ -53,8 +46,7 @@ public class Leviathan
     private readonly BulletPool _bolts = new(64, 5, 5);
     private readonly BulletPool _missiles = new(32, 7, 4);
     private readonly BulletPool _wave = new(64, 6, 6);
-    private readonly (Vector2 Position, int Health, bool Guardian, float Cooldown)[] _drones =
-        new (Vector2, int, bool, float)[MaxDrones];
+    private readonly (Vector2 Position, int Health, bool Guardian, float Cooldown)[] _drones;
     private readonly Particles _particles;
     private float _trail;
     private readonly Func<Rectangle, int, bool> _touches;
@@ -84,6 +76,7 @@ public class Leviathan
         _definition = definition;
         _screenWidth = screenWidth;
         _screenHeight = screenHeight;
+        _drones = new (Vector2, int, bool, float)[definition.Drones.Max];
         _position = new Vector2(screenWidth, RestingY);
         _target = new Vector2(0, screenHeight / 2f);
         _touches = (area, _) => area.Intersects(_touchArea);
@@ -478,7 +471,7 @@ public class Leviathan
     {
         _droneCooldown -= seconds;
         if (_droneCooldown > 0) return;
-        _droneCooldown = _definition.DroneInterval;
+        _droneCooldown = _definition.Drones.Interval;
 
         for (var i = 0; i < _drones.Length; i++)
         {
@@ -487,7 +480,8 @@ public class Leviathan
             // One Guardian at a time; the others are Strikers.
             var guardian = GuardianCount == 0 && DroneCount > 0;
             _drones[i] = (_position + new Vector2(60, _definition.Height),
-                guardian ? GuardianHealth : StrikerHealth, guardian, StrikerFireInterval / 2);
+                guardian ? _definition.Drones.GuardianHealth : _definition.Drones.StrikerHealth,
+                guardian, _definition.Drones.StrikerFireInterval / 2);
             return;
         }
     }
@@ -500,13 +494,13 @@ public class Leviathan
 
             // Strikers fly across and shoot; a Guardian stays in front of the boss to block shots.
             var position = _drones[i].Position;
-            position.X -= DroneSpeed * seconds;
+            position.X -= _definition.Drones.Speed * seconds;
             if (_drones[i].Guardian)
-                position.X = MathF.Max(position.X, _position.X - GuardianLead);
+                position.X = MathF.Max(position.X, _position.X - _definition.Drones.GuardianLead);
             else
                 FireStriker(i, seconds);
             position.Y += Math.Clamp(
-                _target.Y - position.Y, -DroneClimb * seconds, DroneClimb * seconds);
+                _target.Y - position.Y, -_definition.Drones.Climb * seconds, _definition.Drones.Climb * seconds);
             _drones[i].Position = position;
             if (position.X < -DroneBounds(i).Width) _drones[i].Health = 0;
         }
@@ -519,7 +513,7 @@ public class Leviathan
         // Holds fire once it is close to the player or past them.
         if (_drones[index].Cooldown > 0 || from.X - _target.X < 60 || from.X >= _screenWidth) return;
 
-        _drones[index].Cooldown = StrikerFireInterval;
+        _drones[index].Cooldown = _definition.Drones.StrikerFireInterval;
         FireAimed(from, [0], 0);
     }
 

@@ -14,7 +14,16 @@
   ],
   "missileSpeed": 95,
   "missileTurn": 0.9,
-  "droneInterval": 2,
+  "drones": {
+    "max": 6,
+    "interval": 2,
+    "speed": 70,
+    "climb": 30,
+    "strikerHealth": 2,
+    "strikerFireInterval": 1.6,
+    "guardianHealth": 4,
+    "guardianLead": 30
+  },
   "missileBays": [
     { "area": { "x": 85, "y": 49, "width": 27, "height": 19 }, "health": 125, "fireInterval": 3.2, "firstShot": 0.5 },
     { "area": { "x": 153, "y": 49, "width": 27, "height": 19 }, "health": 125, "fireInterval": 3.2, "firstShot": 2.1 }
