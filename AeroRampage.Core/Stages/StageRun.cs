@@ -46,6 +46,7 @@ public sealed class StageRun
     private readonly Func<Vector2, Vector2?> _findTarget; // cached for the same reason
     private bool _destroyed; // whether the last hit destroyed its target
     private Leviathan? _boss;
+    private Vector2? _lastKill; // where the latest enemy was shot down
     private int _section;
     private float _trail;
     private float _time;
@@ -108,6 +109,7 @@ public sealed class StageRun
         {
             _boss = new Leviathan(_bossDefinition, _width, _height, _particles);
             SaveCheckpoint(_stage.Sections.Length);
+            DropRepairForBoss();
         }
 
         // No new waves during a boss fight or after the last one.
@@ -142,6 +144,17 @@ public sealed class StageRun
         _particles.Draw(spriteBatch, art.Effects);
         Hud.Draw(spriteBatch, art.Pixel, emblem, _aircraft,
             Player.Health, Player.WeaponLevel, _time);
+    }
+
+    public int PickupCount => _pickups.Count;
+
+    // One repair before the boss, where the last enemy fell. It is kept on the right half, so
+    // there is time to reach it; if nothing was shot down it drifts in from the middle right.
+    private void DropRepairForBoss()
+    {
+        var at = _lastKill ?? new Vector2(_width * 0.75f, _height / 2f);
+        at.X = MathF.Max(at.X, _width / 2f);
+        _pickups.Drop(PickupKind.Health, at);
     }
 
     private void SaveCheckpoint(int section)
@@ -196,6 +209,7 @@ public sealed class StageRun
         if (kill is { } destroyed)
         {
             _destroyed = true;
+            _lastKill = destroyed.Position;
             _pickups.EnemyDestroyed(destroyed.Position);
             Player.AddScore(destroyed.Score);
         }

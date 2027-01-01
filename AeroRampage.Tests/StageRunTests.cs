@@ -46,6 +46,17 @@ public class StageRunTests
     }
 
     [Fact]
+    public void A_repair_appears_when_the_boss_arrives()
+    {
+        var run = Create(startAtBoss: true);
+
+        run.Update(0.02f);
+        run.Update(0.02f);
+
+        Assert.Equal(1, run.PickupCount);
+    }
+
+    [Fact]
     public void A_boss_test_run_saves_nothing()
     {
         var run = Create(startAtBoss: true);

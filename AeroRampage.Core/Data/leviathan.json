@@ -15,8 +15,8 @@
   "missileSpeed": 95,
   "missileTurn": 0.9,
   "drones": {
-    "max": 6,
-    "interval": 2,
+    "max": 12,
+    "interval": 1,
     "speed": 70,
     "climb": 30,
     "strikerHealth": 2,

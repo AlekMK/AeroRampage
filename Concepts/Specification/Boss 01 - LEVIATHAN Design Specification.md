@@ -112,7 +112,7 @@ Where this differs from the sections above, this section applies.
 
 - A phase ends when all its weak points are destroyed: the four turrets (Assault), then the two missile bays and two engines (Siege), then the reactor (Overload). The health marks of 70% and 35% follow from this.
 - Turrets do not fire after the Assault, and missile bays do not fire in the Overload, because they are destroyed by then.
-- Siege: homing missiles and up to six drones (Strikers, plus one Guardian that blocks shots).
+- Siege: homing missiles and up to twelve drones (Strikers, plus one Guardian that blocks shots).
 - Overload: aimed bursts from the reactor, a warned beam, then the Crimson Wave.
 - Destroyed weak points never block shots.
 - Values are in `AeroRampage.Core/Data/leviathan.json`.

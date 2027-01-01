@@ -30,13 +30,15 @@ public class Pickups
 
     public int Count => _pickups.Count;
 
+    public void Drop(PickupKind kind, Vector2 position) => _pickups.Add((kind, position));
+
     /// <summary>Call for each enemy shot down; the position is where its pickup appears.</summary>
     public void EnemyDestroyed(Vector2 position)
     {
         _kills++;
-        if (_kills % _weaponEvery == 0) _pickups.Add((PickupKind.Weapon, position));
+        if (_kills % _weaponEvery == 0) Drop(PickupKind.Weapon, position);
         if (_kills % _healthEvery == 0)
-            _pickups.Add((PickupKind.Health, position + new Vector2(SideBySide, 0)));
+            Drop(PickupKind.Health, position + new Vector2(SideBySide, 0));
     }
 
     public void Update(float seconds)

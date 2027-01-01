@@ -45,7 +45,7 @@
     "height": 23,
     "hitbox": { "x": 4, "y": 8, "width": 54, "height": 11 },
     "speed": 50,
-    "health": 6,
+    "health": 10,
     "score": 300,
     "weapon": "Bullet",
     "missileEvery": 4,

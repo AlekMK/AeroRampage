@@ -49,7 +49,7 @@ Each aircraft should retain its unique combat style.
 
 - **Level 1:** One powerful plasma projectile.
 - **Level 2:** Two heavy projectiles.
-- **Level 3:** Two heavy projectiles plus a fan of unguided missiles.
+- **Level 3:** Two heavy projectiles plus a pair of unguided missiles.
 
 The goal is to make upgrades visually satisfying while maintaining each aircraft's identity.
 

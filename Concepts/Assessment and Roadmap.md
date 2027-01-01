@@ -77,7 +77,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - Towers (guns) and bunkers (missiles) fire from section 2 and can be destroyed. Radar stations are scenery; buildings are not solid.
 - Shots, missiles, explosions and smoke are drawn from textures painted in code, until there is sprite art.
 - Stage 1 background: code-drawn sky, cloud art, two ranges from the four mountain sprites (far one faded at load), Bunker/Radar/Tower as the front parallax layer. Decoration only.
-- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to six drones: Strikers (2 hits, shoot) and one Guardian (4 hits, blocks shots in front of the boss).
+- Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to twelve drones: Strikers (2 hits, shoot) and one Guardian (4 hits, blocks shots in front of the boss).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.
 - `--boss` starts the game at LEVIATHAN for testing.
@@ -96,7 +96,10 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - With one stage, Continue resumes at the furthest part (or boss) reached, with the weapon level and score held there, in the aircraft picked. This differs from the "every stage starts at level 1" rule only for resuming; Start and Retry begin at level 1.
 - Progress is saved in the user's local app data as versioned JSON.
 - Viper (lasers, level 3 pierces what it destroys) and Titan (heavy plasma) are playable with first-pass balance. Special abilities and secondary weapons for them are not done.
-- Titan level 3 is two heavy plasma shots plus four unguided missiles in a fan.
+- Titan level 3 is two heavy plasma shots plus two unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
 - Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.
 - Pickups: a weapon upgrade every 35 kills and a one-hit repair every 50 (`stage1.json`). The drone power-up is not used in Stage 1.
+- One health power-up always appears as the boss arrives, where the last enemy fell.
+- Balance pass (2027-01-01): Titan slower with fewer missiles, Viper smaller, Gunship tougher, twice the boss drones.
+- Wide and tall screens (extending the scenery, fullscreen) are left for later; the picture stays 16:9 with bars.

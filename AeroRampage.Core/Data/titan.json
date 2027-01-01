@@ -8,7 +8,7 @@
     "defense": 5,
     "spread": 4
   },
-  "speed": 135,
+  "speed": 120,
   "maxHealth": 6,
   "safeSeconds": 1.5,
   "sprite": {
@@ -71,26 +71,18 @@
           }
         ],
         "missiles": {
-          "interval": 1.1,
+          "interval": 1.4,
           "damage": 3,
           "speed": 210,
           "turnDegrees": 0,
           "shots": [
             {
-              "offsetY": -7,
-              "angle": -24
+              "offsetY": -6,
+              "angle": -15
             },
             {
-              "offsetY": -3,
-              "angle": -9
-            },
-            {
-              "offsetY": 3,
-              "angle": 9
-            },
-            {
-              "offsetY": 7,
-              "angle": 24
+              "offsetY": 6,
+              "angle": 15
             }
           ]
         }
