@@ -121,7 +121,7 @@ public class EnemyWavesTests
     [Fact]
     public void Stage_one_is_long_and_only_uses_known_enemies()
     {
-        var stage = StageDefinition.LoadStage1();
+        var stage = StageDefinition.Load(1);
 
         // The constructor rejects unknown names.
         _ = new EnemyWaves(_types, stage, 480, 270, 1);

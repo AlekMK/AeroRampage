@@ -48,6 +48,30 @@ public sealed class CampaignTests : IDisposable
     }
 
     [Fact]
+    public void Replaying_an_earlier_stage_keeps_the_later_checkpoint()
+    {
+        var store = new ProgressStore(SavePath);
+        store.ReachCheckpoint(new Checkpoint("stage2", 1, 2, 300));
+
+        store.ReachCheckpoint(new Checkpoint("stage1", 4, 3, 900));
+        store.CompleteStage("stage1");
+
+        Assert.Equal("stage2", store.Progress.Checkpoint!.Stage);
+    }
+
+    [Fact]
+    public void Every_stage_asks_only_for_known_enemies()
+    {
+        var types = EnemyDefinition.LoadAll();
+        for (var number = 1; number <= StageDefinition.Count; number++)
+        {
+            var stage = StageDefinition.Load(number);
+            Assert.Equal($"stage{number}", stage.Id);
+            _ = new EnemyWaves(types, stage, 480, 270, 1); // throws on an unknown name
+        }
+    }
+
+    [Fact]
     public void A_damaged_save_is_set_aside()
     {
         Directory.CreateDirectory(_folder);
@@ -93,7 +117,7 @@ public sealed class CampaignTests : IDisposable
     [Fact]
     public void Continuing_at_the_boss_skips_every_wave()
     {
-        var stage = StageDefinition.LoadStage1();
+        var stage = StageDefinition.Load(1);
 
         var waves = new EnemyWaves(
             EnemyDefinition.LoadAll(), stage, 480, 270, 1, startSection: stage.Sections.Length);

@@ -13,18 +13,26 @@ public sealed class TitleScreen
 {
     private const int CardWidth = 144;
     private const int CardTop = 40;
-    private const int CardHeight = 170;
+    private const int CardHeight = 156;
+    private const int StageTop = 200;
+    private const int StageHeight = 14;
     private const int ButtonTop = 218;
     private const int ButtonHeight = 18;
-    private const int TopSpriteHeight = 80;
+    private const int TopSpriteHeight = 66;
+    private static readonly string[] StageNames = ["MOUNTAIN SKIES", "INDUSTRIAL MEGACITY"];
+    private static readonly Rectangle StageBox = new(12, StageTop, 456, StageHeight);
 
     private static readonly MenuAction[] Actions = [MenuAction.Continue, MenuAction.Start, MenuAction.Exit];
     private static readonly string[] Labels = ["CONTINUE", "START", "EXIT"];
 
     private readonly AircraftDefinition[] _aircraft;
-    // The arrows move over a grid of three columns: aircraft on top, buttons below.
+    // The arrows move over three columns: aircraft on top, buttons below. Between them is
+    // a single wide stage picker, shown once there is more than one stage to pick.
+    private enum Row { Aircraft, Stage, Buttons }
+
     private int _column;
-    private bool _onButtons;
+    private Row _row;
+    private int _unlocked = 1;
     private bool _canContinue;
     private string _status = "";
 
@@ -33,14 +41,19 @@ public sealed class TitleScreen
     /// <summary>Index of the chosen aircraft.</summary>
     public int Selected { get; private set; }
 
+    /// <summary>The stage START will fly, from 1.</summary>
+    public int Stage { get; private set; } = 1;
+
+    /// <param name="unlocked">How many stages can be picked.</param>
     /// <param name="status">A line about the saved progress.</param>
-    public void Open(int selected, bool canContinue, string status)
+    public void Open(int selected, int unlocked, bool canContinue, string status)
     {
         Selected = selected;
+        Stage = _unlocked = unlocked;
         _canContinue = canContinue;
         _status = status;
         _column = selected;
-        _onButtons = false;
+        _row = Row.Aircraft;
     }
 
     /// <param name="click">A click in game units, if there was one.</param>
@@ -49,12 +62,13 @@ public sealed class TitleScreen
         if (input.Back) return MenuAction.Exit;
 
         var count = _aircraft.Length;
-        if (input.Up) _onButtons = false;
-        if (input.Down) _onButtons = true;
-        if (input.Left) _column = (_column + count - 1) % count;
-        if (input.Right) _column = (_column + 1) % count;
-        // The plane under the cursor is the chosen one; it stays chosen on the buttons.
-        if (!_onButtons) Selected = _column;
+        if (input.Up) _row = Step(_row, -1);
+        if (input.Down) _row = Step(_row, 1);
+        var turn = (input.Right ? 1 : 0) - (input.Left ? 1 : 0);
+        if (_row == Row.Stage) Stage = (Stage - 1 + turn + _unlocked) % _unlocked + 1;
+        else _column = (_column + turn + count) % count;
+        // The plane under the cursor is the chosen one; it stays chosen below.
+        if (_row == Row.Aircraft) Selected = _column;
 
         if (click is { } point)
         {
@@ -62,18 +76,29 @@ public sealed class TitleScreen
                 if (Card(i).Contains(point))
                 {
                     Selected = _column = i;
-                    _onButtons = false;
+                    _row = Row.Aircraft;
                 }
+            if (_unlocked > 1 && StageBox.Contains(point))
+            {
+                Stage = Stage % _unlocked + 1;
+                _row = Row.Stage;
+            }
             for (var i = 0; i < Actions.Length; i++)
                 if (Button(i).Contains(point) && Enabled(i))
                     return Actions[i];
         }
 
         if (!input.Confirm) return MenuAction.None;
-        if (_onButtons) return Enabled(_column) ? Actions[_column] : MenuAction.None;
+        if (_row == Row.Buttons) return Enabled(_column) ? Actions[_column] : MenuAction.None;
 
-        _onButtons = true; // confirming a plane goes down to the button below it
+        _row = Step(_row, 1); // confirming a choice goes down
         return MenuAction.None;
+    }
+
+    private Row Step(Row row, int by)
+    {
+        var next = (Row)Math.Clamp((int)row + by, (int)Row.Aircraft, (int)Row.Buttons);
+        return next == Row.Stage && _unlocked < 2 ? (Row)((int)next + by) : next;
     }
 
     /// <param name="topSprites">One top view per aircraft, in the same order.</param>
@@ -87,7 +112,7 @@ public sealed class TitleScreen
             var aircraft = _aircraft[i];
             var card = Card(i);
             Box(spriteBatch, pixel, card,
-                i != Selected ? Color.SlateGray : _onButtons ? Color.White : Color.Gold);
+                i != Selected ? Color.SlateGray : _row != Row.Aircraft ? Color.White : Color.Gold);
             PixelText.DrawCentered(spriteBatch, pixel, aircraft.Name, card.Center.X, card.Y + 6, 2,
                 i == Selected ? Color.Gold : Color.White);
 
@@ -96,7 +121,7 @@ public sealed class TitleScreen
             spriteBatch.Draw(sprite, new Vector2(card.Center.X - sprite.Width * scale / 2, card.Y + 22),
                 null, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 
-            PixelText.DrawCentered(spriteBatch, pixel, aircraft.Role, card.Center.X, card.Y + 110, 1,
+            PixelText.DrawCentered(spriteBatch, pixel, aircraft.Role, card.Center.X, card.Y + 94, 1,
                 Color.LightSkyBlue);
             var ratings = aircraft.Ratings;
             Rating(spriteBatch, pixel, card, 0, "FIREPOWER", ratings.Firepower);
@@ -108,10 +133,19 @@ public sealed class TitleScreen
         for (var i = 0; i < Actions.Length; i++)
         {
             var button = Button(i);
-            var focused = _onButtons && i == _column;
+            var focused = _row == Row.Buttons && i == _column;
             Box(spriteBatch, pixel, button, focused ? Color.Gold : Color.SlateGray);
             PixelText.DrawCentered(spriteBatch, pixel, Labels[i], button.Center.X, button.Y + 4, 2,
                 !Enabled(i) ? Color.Gray : focused ? Color.Gold : Color.White);
+        }
+
+        if (_unlocked > 1)
+        {
+            var color = _row == Row.Stage ? Color.Gold : Color.SlateGray;
+            Box(spriteBatch, pixel, StageBox, color);
+            PixelText.DrawCentered(spriteBatch, pixel,
+                $"< STAGE {Stage}: {StageNames[Stage - 1]} >", 240, StageTop + 4, 1,
+                _row == Row.Stage ? Color.Gold : Color.White);
         }
 
         PixelText.DrawCentered(spriteBatch, pixel, _status, 240, 244, 1, Color.White);
@@ -137,7 +171,7 @@ public sealed class TitleScreen
     private static void Rating(SpriteBatch spriteBatch, Texture2D pixel, Rectangle card, int row,
         string label, int value)
     {
-        var y = card.Y + 124 + row * 11;
+        var y = card.Y + 108 + row * 11;
         PixelText.Draw(spriteBatch, pixel, label, card.X + 10, y, 1, Color.White);
         for (var i = 0; i < 5; i++)
             spriteBatch.Draw(pixel, new Rectangle(card.X + 72 + i * 13, y, 10, 5),

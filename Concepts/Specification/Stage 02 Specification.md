@@ -1,6 +1,14 @@
 # Aero Rampage: Stage 02 — Industrial Megacity Specification
 
-> **Status:** Planned campaign stage. This is a design reference, not completed functionality. Do not implement until explicitly requested.
+> **Status:** In development, requested 2027-01-01. The rest of this document is the design; "Implementation so far" lists what exists.
+
+## Implementation so far
+
+- Playable part: City Approach and Industrial Defenses, as four data-driven sections. It ends when the last wave is gone.
+- Enemies from `Concepts/Art/Stage 02`: Mining Drone (`Small.png`: flies in, hovers, fires, retreats), Crawler (`Medium.png`) and Heavy Crawler (`Big.png`), both walking along the floor. Stage 1 fliers stand in for the Interceptor Drone.
+- Stand-ins: the city skyline is painted in code; ground buildings are those of Stage 1.
+- Stage 02 unlocks when Stage 01 is completed and can be picked on the title screen. `--stage 2` flies it at once for testing.
+- Not yet: rail turrets, wall and ceiling crawlers, Repair Drone, tunnels, Tunnel Safety Skis, mining descent, IRONCLAW.
 
 ## 1. Stage Overview
 
@@ -189,7 +197,7 @@ Destroyed components must stop functioning and retain their damaged appearance. 
 - Target Windows first while keeping gameplay systems compatible with future Android and iOS builds.
 - Plan for future Windows-only two-player shared-screen cooperative gameplay, without implementing it yet.
 - Do not add major dependencies or refactor unrelated systems without a clear need.
-- **Do not implement Stage 02 features until explicitly requested.**
+- Build Stage 02 in small playable steps.
 
 ## 11. Campaign Progression and Validation
 

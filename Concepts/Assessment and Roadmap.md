@@ -1,6 +1,6 @@
 # Aero Rampage: Assessment and Roadmap
 
-Status: Stage 1 is playable from the title screen to LEVIATHAN. Items marked "proposed" are not yet agreed.
+Status: Stage 1 is playable from the title screen to LEVIATHAN; the first part of Stage 2 is in. Items marked "proposed" are not yet agreed.
 
 ## Decisions so far
 - Name: Aero Rampage (working name).
@@ -12,6 +12,7 @@ Status: Stage 1 is playable from the title screen to LEVIATHAN. Items marked "pr
 ## Current state
 - Title screen, Falcon, Viper and Titan with three weapon levels each, saved progress.
 - Stage 1: 90 seeded waves in six sections, armed ground bases, LEVIATHAN in three phases.
+- Stage 2, first part: city flight and ground walkers, no tunnels or boss yet (see the Stage 02 specification).
 - `AeroRampageGame` handles screens, saving and asset loading; `Stages/StageRun` plays one flight.
 - Aircraft, enemies, stage and boss values are data files. Rules that need no window have tests.
 
@@ -27,12 +28,11 @@ Specified, waiting for a request:
 - Special abilities: Energy Shield, Speed Boost, Shockwave Blast.
 - Tactical Formation Drones (suggested first appearance is Stage 1).
 
-After Stage 1: Android build with touch, then Stage 2.
+Stage 2 was started ahead of sound and the Android build.
 
 ## Risks
 - Phones are wider than 16:9; the picture is letterboxed for now.
 - Enemy shots are pooled; enemies themselves are allocated as each wave arrives.
-- The stage background and stage id are specific to Stage 1; generalise when Stage 2 starts.
 
 ## Technology fit
 MonoGame can support the planned 2D side-scrolling game on Windows, Android and iOS. It has no editor, so stages and bosses are defined in data and code. Real-time 3D with realistic lighting would cost much more, especially on mobile.
@@ -63,7 +63,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 | 8d | Title screen, three aircraft, saved progress (done) | Continue resumes a run |
 | 9 | Sound and balance for Stage 1 (proposed) | A full run feels finished |
 | 10 | Android build with touch | Playable on a real phone |
-| 11+ | Special abilities, formation drones, Stage 2, publishing | Planned one at a time |
+| 11+ | Special abilities, formation drones, publishing | Planned one at a time |
 
 ## Assumptions (proposed)
 - Primary weapon fires while the button is held; on touch it fires automatically.
@@ -80,7 +80,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - Siege: two missile bays (12.5% each) fire homing missiles; two rear engines (5% each) each cut its movement by 35%; up to twelve drones: Strikers (2 hits, shoot) and one Guardian (4 hits, blocks shots in front of the boss).
 - Overload: reactor (35%) with aimed bursts, a warned beam and the warned Crimson Wave. Turrets and missiles stay destroyed.
 - Shots lined up with an open weak point pass over the armour in front of it.
-- `--boss` starts the game at LEVIATHAN for testing.
+- `--boss` starts the game at LEVIATHAN and `--stage 2` flies Stage 2, for testing; neither saves progress.
 - iOS waits until a Mac or cloud build is available.
 
 ## Open points in the specifications

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AeroRampage.Bosses;
 using AeroRampage.Campaign;
 using AeroRampage.Data;
@@ -22,8 +23,11 @@ public class AeroRampageGame : Game
     private const int RenderScale = 4;
 
     private readonly GraphicsDeviceManager _graphics;
-    private readonly StageDefinition _stage = StageDefinition.LoadStage1();
-    private Stage1Background _background = null!;
+    private readonly StageDefinition[] _stages = LoadStages();
+    private IStageBackground[] _backgrounds = null!; // one per StageBackdrop
+    private Texture2D[][] _baseSprites = null!;      // one set per stage
+    private int _stage; // index of the stage being flown
+    private bool _testRun; // started from the command line; nothing is saved
     private readonly AircraftDefinition[] _aircraft =
         Array.ConvertAll(AircraftDefinition.Ids, AircraftDefinition.Load);
     private readonly IPlayerInput _input =
@@ -50,9 +54,12 @@ public class AeroRampageGame : Game
 
     /// <param name="seed">Replays the same waves every run; random when omitted.</param>
     /// <param name="startAtBoss">For testing: the boss arrives at once.</param>
-    public AeroRampageGame(int? seed = null, bool startAtBoss = false)
+    /// <param name="startStage">For testing: fly this stage (from 1) at once.</param>
+    public AeroRampageGame(int? seed = null, bool startAtBoss = false, int? startStage = null)
     {
         _startAtBoss = startAtBoss;
+        _testRun = startAtBoss || startStage is not null;
+        _stage = Math.Clamp(startStage ?? 1, 1, StageDefinition.Count) - 1;
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = VirtualWidth * 3,
@@ -64,8 +71,15 @@ public class AeroRampageGame : Game
         _fixedSeed = seed;
         _title = new TitleScreen(_aircraft);
         _chosen = Math.Max(0, Array.IndexOf(AircraftDefinition.Ids, _progress.Progress.Aircraft));
-        if (startAtBoss) StartRun();
+        if (_testRun) StartRun();
         else OpenMenu();
+    }
+
+    private static StageDefinition[] LoadStages()
+    {
+        var stages = new StageDefinition[StageDefinition.Count];
+        for (var i = 0; i < stages.Length; i++) stages[i] = StageDefinition.Load(i + 1);
+        return stages;
     }
 
     protected override void LoadContent()
@@ -76,8 +90,18 @@ public class AeroRampageGame : Game
         // A single white pixel, stretched and tinted to draw placeholder shapes.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
-        _background = new Stage1Background(
-            GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight);
+        _backgrounds =
+        [
+            new Stage1Background(GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight),
+            new CityBackground(GraphicsDevice, VirtualWidth, VirtualHeight)
+        ];
+        var buildings = new Dictionary<string, Texture2D>(); // stages share pictures
+        _baseSprites = Array.ConvertAll(_stages, stage => Array.ConvertAll(stage.Bases, item =>
+        {
+            if (!buildings.TryGetValue(item.Sprite, out var texture))
+                buildings[item.Sprite] = texture = LoadTexture($"Assets.{item.Sprite}.png");
+            return texture;
+        }));
         _shipSprites = Array.ConvertAll(
             AircraftDefinition.Ids, id => LoadTexture($"Assets.{id}.png"));
         _topSprites = Array.ConvertAll(
@@ -85,7 +109,7 @@ public class AeroRampageGame : Game
         _art = new StageArt(
             _pixel,
             new EffectArt(GraphicsDevice),
-            Array.ConvertAll(_stage.Bases, item => LoadTexture($"Assets.{item.Sprite}.png")),
+            _baseSprites[_stage],
             Array.ConvertAll(_enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png")),
             LoadBossSprites(),
             LoadTexture("Assets.pickup_weapon.png"),
@@ -131,7 +155,7 @@ public class AeroRampageGame : Game
         }
 
         var seconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        _background.Update(seconds);
+        Background.Update(seconds);
 
         if (_inMenu)
         {
@@ -156,7 +180,7 @@ public class AeroRampageGame : Game
     {
         var wasClear = _run.IsClear;
         _run.Update(seconds);
-        if (_run.IsClear && !wasClear && !_startAtBoss) _progress.CompleteStage(StageRun.StageId);
+        if (_run.IsClear && !wasClear && !_testRun) _progress.CompleteStage(_stages[_stage].Id);
         if (_run.Player.Score != _shownScore) UpdateTitle();
     }
 
@@ -208,29 +232,52 @@ public class AeroRampageGame : Game
 
         _chosen = _title.Selected;
         _progress.RememberAircraft(AircraftDefinition.Ids[_chosen]);
-        StartRun(action == MenuAction.Continue ? _progress.Progress.Checkpoint : null);
+        var from = action == MenuAction.Continue ? _progress.Progress.Checkpoint : null;
+        _stage = from is null ? _title.Stage - 1 : Math.Max(0, StageIndex(from.Stage));
+        StartRun(from);
     }
+
+    private int StageIndex(string id) => Array.FindIndex(_stages, stage => stage.Id == id);
+
+    // The menu keeps the first stage's scenery.
+    private IStageBackground Background =>
+        _backgrounds[(int)(_inMenu ? StageBackdrop.Mountains : _stages[_stage].Backdrop)];
 
     private void OpenMenu()
     {
         _inMenu = true;
+        _testRun = false;
+
+        // Finishing a stage opens the next one.
+        var unlocked = 1;
+        while (unlocked < _stages.Length && _progress.IsCompleted(_stages[unlocked - 1].Id))
+            unlocked++;
+
         var checkpoint = _progress.Progress.Checkpoint;
-        var status = checkpoint is null
-            ? (_progress.IsCompleted(StageRun.StageId) ? "STAGE 1 COMPLETE" : "")
-            : checkpoint.Section >= _stage.Sections.Length
-                ? "CONTINUE: STAGE 1 BOSS"
-                : $"CONTINUE: STAGE 1 PART {checkpoint.Section + 1}/{_stage.Sections.Length}";
-        _title.Open(_chosen, checkpoint is not null, status);
+        var resume = checkpoint is null ? -1 : StageIndex(checkpoint.Stage);
+        var status = "";
+        if (resume >= 0)
+        {
+            var sections = _stages[resume].Sections.Length;
+            status = checkpoint!.Section >= sections
+                ? $"CONTINUE: STAGE {resume + 1} BOSS"
+                : $"CONTINUE: STAGE {resume + 1} PART {checkpoint.Section + 1}/{sections}";
+        }
+        else if (_progress.IsCompleted(_stages[0].Id)) status = "STAGE 1 COMPLETE";
+
+        _title.Open(_chosen, unlocked, resume >= 0, status);
         Window.Title = "Aero Rampage";
     }
 
     /// <param name="from">Where to resume; the start of the stage when null.</param>
     private void StartRun(Checkpoint? from = null)
     {
-        _run = new StageRun(_stage, _enemyTypes, _leviathan, _aircraft[_chosen], _input,
+        // At start-up the textures are not loaded yet; LoadContent picks the set then.
+        if (_art is not null) _art = _art with { Bases = _baseSprites[_stage] };
+        _run = new StageRun(_stages[_stage], _enemyTypes, _leviathan, _aircraft[_chosen], _input,
             VirtualWidth, VirtualHeight, _fixedSeed ?? Random.Shared.Next(100_000),
-            from, _startAtBoss);
-        _run.CheckpointReached += _progress.ReachCheckpoint;
+            from, _startAtBoss && _testRun);
+        if (!_testRun) _run.CheckpointReached += _progress.ReachCheckpoint;
         _inMenu = false;
         _paused = false;
         UpdateTitle();
@@ -242,7 +289,7 @@ public class AeroRampageGame : Game
         _spriteBatch.Begin(
             samplerState: SamplerState.LinearClamp,
             transformMatrix: Matrix.CreateScale(RenderScale));
-        _background.Draw(_spriteBatch);
+        Background.Draw(_spriteBatch);
         if (_inMenu)
             _title.Draw(_spriteBatch, _pixel, _topSprites);
         else

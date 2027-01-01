@@ -19,7 +19,7 @@ public class StageRunTests
     }
 
     private static StageRun Create(Checkpoint? from = null, bool startAtBoss = false) => new(
-        StageDefinition.LoadStage1(), EnemyDefinition.LoadAll(), LeviathanDefinition.Load(),
+        StageDefinition.Load(1), EnemyDefinition.LoadAll(), LeviathanDefinition.Load(),
         AircraftDefinition.Load("falcon"), new Idle(), 480, 270, 1, from, startAtBoss);
 
     [Fact]
@@ -35,7 +35,7 @@ public class StageRunTests
     [Fact]
     public void Reaching_the_boss_is_a_checkpoint()
     {
-        var sections = StageDefinition.LoadStage1().Sections.Length;
+        var sections = StageDefinition.Load(1).Sections.Length;
         var run = Create(new Checkpoint("stage1", sections, 2, 100));
         var reached = new List<Checkpoint>();
         run.CheckpointReached += reached.Add;
@@ -54,6 +54,19 @@ public class StageRunTests
         run.Update(0.02f);
 
         Assert.Equal(1, run.PickupCount);
+    }
+
+    [Fact]
+    public void A_stage_without_a_boss_ends_after_its_last_wave()
+    {
+        var stage = StageDefinition.Load(2);
+        var run = new StageRun(stage, EnemyDefinition.LoadAll(), LeviathanDefinition.Load(),
+            AircraftDefinition.Load("titan"), new Idle(), 480, 270, 1,
+            new Checkpoint("stage2", stage.Sections.Length, 1, 0));
+
+        run.Update(0.02f);
+
+        Assert.True(run.IsClear);
     }
 
     [Fact]

@@ -22,12 +22,11 @@ public sealed record StageArt(
     Texture2D HealthPickup);
 
 /// <summary>
-/// One flight through a stage, from its first wave (or a checkpoint) to the boss. A retry is a
+/// One flight through a stage, from its first wave (or a checkpoint) to the end. A retry is a
 /// new run, so nothing has to be reset.
 /// </summary>
 public sealed class StageRun
 {
-    public const string StageId = "stage1";
     private const int BossBonus = 1000;
     private const float TrailInterval = 0.04f;
 
@@ -63,7 +62,7 @@ public sealed class StageRun
         _aircraft = aircraft;
         _width = width;
         _height = height;
-        _startAtBoss = startAtBoss;
+        _startAtBoss = startAtBoss = startAtBoss && stage.HasBoss;
         _hitByBullet = HitByBullet;
         _passesThrough = () => _destroyed;
         _findTarget = FindTarget;
@@ -105,7 +104,8 @@ public sealed class StageRun
 
         // The boss comes once every wave has flown past or been shot down.
         var wavesDone = _enemies.AllSpawned;
-        if (_boss is null && (_startAtBoss || (wavesDone && _enemies.Count == 0)))
+        var swept = wavesDone && _enemies.Count == 0;
+        if (_boss is null && _stage.HasBoss && (_startAtBoss || swept))
         {
             _boss = new Leviathan(_bossDefinition, _width, _height, _particles);
             SaveCheckpoint(_stage.Sections.Length);
@@ -127,6 +127,9 @@ public sealed class StageRun
 
         _pickups.Update(seconds);
         CheckCollisions();
+
+        // Without a boss the stage ends with its last enemy.
+        if (!_stage.HasBoss && swept && Player.IsAlive) IsClear = true;
     }
 
     /// <param name="ship">The side view of the aircraft flown.</param>
@@ -161,7 +164,7 @@ public sealed class StageRun
     {
         if (_startAtBoss) return; // test runs are not progress
         CheckpointReached?.Invoke(
-            new Checkpoint(StageId, section, Player.WeaponLevel, Player.Score));
+            new Checkpoint(_stage.Id, section, Player.WeaponLevel, Player.Score));
     }
 
     private void CheckCollisions()

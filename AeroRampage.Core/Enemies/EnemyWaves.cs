@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage.Enemies;
 
-/// <summary>Spawns waves of enemies that fly right to left in a wavy line.</summary>
+/// <summary>Spawns waves of enemies that come from the right and moves them by their kind.</summary>
 public class EnemyWaves
 {
     private const float SectionBreak = 3f;   // extra calm before a new section
@@ -20,6 +20,7 @@ public class EnemyWaves
     private const float FlashSeconds = 0.08f;
     private const int ShotSize = 5;
     private const int MaxShots = 48;
+    private const float HoverAt = 0.62f;     // how far across the screen a hovering ship stops
 
     private class Enemy
     {
@@ -33,7 +34,10 @@ public class EnemyWaves
         public float Cooldown;
         public float Flash;
         public int Shots;
+        public float StopX;     // where a hovering ship waits
+        public float HoverLeft;
 
+        public bool Leaving => Type.Move == EnemyMove.Hover && HoverLeft <= 0;
         public int Y => (int)(BaseY + MathF.Sin(Age * 3f) * Swing);
         public Rectangle Bounds => new((int)X, Y, Type.Width, Type.Height);
         public Rectangle Hitbox => new(
@@ -112,13 +116,13 @@ public class EnemyWaves
 
         foreach (var enemy in _enemies)
         {
-            enemy.X -= enemy.Type.Speed * seconds;
+            Advance(enemy, seconds);
             enemy.Age += seconds;
             enemy.Flash -= seconds;
             if (enemy.Type.Weapon != EnemyWeapon.None) UpdateGun(enemy, seconds, target);
         }
 
-        _enemies.RemoveAll(e => e.X < -e.Type.Width);
+        _enemies.RemoveAll(e => e.X < -e.Type.Width || (e.Leaving && e.X > _width));
     }
 
     /// <summary>
@@ -211,6 +215,15 @@ public class EnemyWaves
         ShotPainter.Missiles(spriteBatch, art, _missiles);
     }
 
+    private static void Advance(Enemy enemy, float seconds)
+    {
+        var step = enemy.Type.Speed * seconds;
+        if (enemy.Type.Move != EnemyMove.Hover) enemy.X -= step;
+        else if (enemy.Leaving) enemy.X += step;
+        else if (enemy.X > enemy.StopX) enemy.X = MathF.Max(enemy.StopX, enemy.X - step);
+        else enemy.HoverLeft -= seconds;
+    }
+
     // Only ships that are fully visible and still well ahead of the player shoot.
     private bool CanShoot(Enemy enemy) =>
         enemy.X + enemy.Type.Width <= _width && enemy.X - _target.X >= MinFireDistance;
@@ -260,6 +273,8 @@ public class EnemyWaves
             var index = IndexOf(formation[g].Enemy);
             var type = _types[index];
             var path = _generator.Next(g * lane, (g + 1) * lane, type.Height);
+            // Walkers keep to the floor, whatever lane the wave gave them.
+            if (type.Move == EnemyMove.Ground) path = new Lane(_height - type.Height, 0);
 
             // Start just off the right edge, one behind the other.
             for (var i = 0; i < formation[g].Count; i++)
@@ -267,7 +282,8 @@ public class EnemyWaves
                 {
                     Type = type, TypeIndex = index, Health = type.Health, Cooldown = type.FirstShot,
                     X = _width + i * (type.Width + Gap), BaseY = path.Y, Swing = path.Swing,
-                    Age = -i * 0.3f
+                    StopX = _width * HoverAt + i * (type.Width + Gap),
+                    HoverLeft = type.HoverSeconds, Age = -i * 0.3f
                 });
         }
 

@@ -58,7 +58,14 @@ public sealed class ProgressStore
     /// <summary>Keeps the furthest point reached, so a short new run does not lose it.</summary>
     public void ReachCheckpoint(Checkpoint checkpoint)
     {
-        if (checkpoint.Section <= 0 || checkpoint.Section < (Progress.Checkpoint?.Section ?? 0)) return;
+        if (checkpoint.Section <= 0) return;
+        if (Progress.Checkpoint is { } kept)
+        {
+            // Stage ids sort in play order: "stage1", "stage2".
+            var order = string.CompareOrdinal(checkpoint.Stage, kept.Stage);
+            if (order < 0 || (order == 0 && checkpoint.Section < kept.Section)) return;
+        }
+
         Save(Progress with { Checkpoint = checkpoint });
     }
 
@@ -67,7 +74,7 @@ public sealed class ProgressStore
         CompletedStages = IsCompleted(stage)
             ? Progress.CompletedStages
             : [.. Progress.CompletedStages ?? [], stage],
-        Checkpoint = null
+        Checkpoint = Progress.Checkpoint?.Stage == stage ? null : Progress.Checkpoint
     });
 
     private static CampaignProgress? Read(string json)

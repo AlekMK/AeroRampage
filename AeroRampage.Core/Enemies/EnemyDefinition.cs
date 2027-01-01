@@ -24,7 +24,9 @@ public sealed record EnemyDefinition(
     float ShotSpeed = 0,
     Point2? Muzzle = null,
     float FirstShot = 0.8f,
-    int MissileEvery = 0)
+    int MissileEvery = 0,
+    EnemyMove Move = EnemyMove.Fly,
+    float HoverSeconds = 0)
 {
     public static EnemyDefinition[] LoadAll() => Parse(GameData.ReadText("Data.enemies.json"));
 
@@ -39,6 +41,7 @@ public sealed record EnemyDefinition(
             if (enemy is null || string.IsNullOrWhiteSpace(enemy.Sprite) ||
                 enemy.Width <= 0 || enemy.Height <= 0 || enemy.Hitbox is null ||
                 enemy.Speed <= 0 || enemy.Health <= 0 || enemy.MissileEvery < 0 ||
+                (enemy.Move == EnemyMove.Hover && enemy.HoverSeconds <= 0) ||
                 (enemy.Weapon != EnemyWeapon.None &&
                     (enemy.FireInterval <= 0 || enemy.ShotSpeed <= 0 || enemy.Muzzle is null)))
                 throw new InvalidDataException($"Enemy '{enemy?.Name}' has missing or invalid values.");
@@ -48,6 +51,12 @@ public sealed record EnemyDefinition(
 }
 
 public enum EnemyWeapon { None, Bullet, Laser }
+
+/// <summary>
+/// Fly crosses the screen weaving; Ground walks along the floor; Hover flies in, stays for
+/// HoverSeconds and leaves the way it came.
+/// </summary>
+public enum EnemyMove { Fly, Ground, Hover }
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

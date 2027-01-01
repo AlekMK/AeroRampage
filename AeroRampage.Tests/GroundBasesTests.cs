@@ -8,7 +8,7 @@ namespace AeroRampage.Tests;
 public class GroundBasesTests
 {
     private static readonly Vector2 Target = new(40, 100);
-    private readonly BaseDefinition[] _types = StageDefinition.LoadStage1().Bases;
+    private readonly BaseDefinition[] _types = StageDefinition.Load(1).Bases;
 
     private GroundBases Only(string sprite) => new(
         [Array.Find(_types, type => type.Sprite == sprite)!], 480, 270, 1);

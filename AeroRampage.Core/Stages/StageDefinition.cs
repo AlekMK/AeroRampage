@@ -13,8 +13,14 @@ public sealed record StageDefinition(
     BaseDefinition[] Bases,
     int BasesFireFromSection = 0,
     int WeaponDropKills = 70,
-    int HealthDropKills = 50)
+    int HealthDropKills = 50,
+    string Id = "stage1",
+    bool HasBoss = true,
+    StageBackdrop Backdrop = StageBackdrop.Mountains)
 {
+    /// <summary>How many stages have data files, numbered from 1.</summary>
+    public const int Count = 2;
+
     public int TotalWaves
     {
         get
@@ -25,7 +31,8 @@ public sealed record StageDefinition(
         }
     }
 
-    public static StageDefinition LoadStage1() => Parse(GameData.ReadText("Data.stage1.json"));
+    public static StageDefinition Load(int number) =>
+        Parse(GameData.ReadText($"Data.stage{number}.json"));
 
     public static StageDefinition Parse(string json)
     {
@@ -74,6 +81,8 @@ public sealed record StageDefinition(
 public sealed record SectionDefinition(int Waves, float Interval, GroupDefinition[][] Formations);
 
 public sealed record GroupDefinition(string Enemy, int Count);
+
+public enum StageBackdrop { Mountains, City }
 
 public enum BaseWeapon { None, Gun, Missile }
 

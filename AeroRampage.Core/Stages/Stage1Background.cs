@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace AeroRampage.Stages;
 
 /// <summary>Mountain Skies: sky, drifting clouds, two mountain ranges.</summary>
-public class Stage1Background
+public class Stage1Background : IStageBackground
 {
     private const float TextureScale = 0.25f; // the art is drawn at 4x
     private const float FarScale = 1.2f;
