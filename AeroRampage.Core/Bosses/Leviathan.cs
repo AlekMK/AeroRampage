@@ -28,6 +28,7 @@ public class Leviathan
     private enum Attack { Bolts, Beam, Wave }
 
     private const float MuzzleLength = 16f;
+    private const float BlinkSeconds = 0.16f; // lit for the first half, then dark
     private const float PhaseShieldSeconds = 1.5f; // no damage or attacks between phases
     private const float WreckSeconds = 4f;
     private const float BurstGap = 0.35f;
@@ -45,6 +46,7 @@ public class Leviathan
     private readonly (Area Area, BossPhase Phase)[] _parts;
     private readonly int[] _partHealth;
     private readonly int[] _fullHealth;
+    private readonly float[] _blink; // time left in each weak point's hit blink
     private readonly float[] _cooldowns;
 
     private readonly BulletPool _bolts = new(64, 5, 5);
@@ -93,6 +95,7 @@ public class Leviathan
         _parts = new (Area, BossPhase)[count];
         _partHealth = new int[count];
         _cooldowns = new float[count];
+        _blink = new float[count];
 
         for (var i = 0; i < turrets; i++)
         {
@@ -220,6 +223,8 @@ public class Leviathan
     public void Update(float seconds, Vector2 target)
     {
         _target = target;
+        for (var i = 0; i < _blink.Length; i++)
+            _blink[i] = MathF.Max(0, _blink[i] - seconds);
 
         if (Phase == BossPhase.Destroyed)
         {
@@ -370,6 +375,7 @@ public class Leviathan
                     DrawTexture(spriteBatch, sprites.DamagedEngines[i],
                         EngineBounds(i).Location.ToVector2(), scale);
 
+        DrawHits(spriteBatch, hull, scale);
         DrawDrones(spriteBatch, sprites);
         if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel, art);
 
@@ -386,6 +392,8 @@ public class Leviathan
         var dealt = Math.Min(damage, _partHealth[part]);
         _partHealth[part] -= dealt;
         Health -= dealt;
+        // Not restarted while running, so steady fire blinks instead of staying lit.
+        if (_blink[part] <= 0) _blink[part] = BlinkSeconds;
         if (_partHealth[part] > 0) return;
 
         _particles.Explode(OnScreen(_parts[part].Area).Center.ToVector2(), 28);
@@ -693,6 +701,24 @@ public class Leviathan
             var bounds = DroneBounds(i);
             DrawTexture(spriteBatch, sprite, bounds.Location.ToVector2(),
                 bounds.Width / (float)sprite.Width);
+        }
+    }
+
+    // The weak point being hit lights up: its piece of the hull is added on top of itself.
+    private void DrawHits(SpriteBatch spriteBatch, Texture2D hull, float scale)
+    {
+        for (var i = 0; i < _parts.Length; i++)
+        {
+            if (!IsTarget(i) || _blink[i] <= BlinkSeconds / 2) continue;
+
+            var area = _parts[i].Area;
+            var source = new Rectangle((int)(area.X / scale), (int)(area.Y / scale),
+                (int)(area.Width / scale), (int)(area.Height / scale));
+            var at = _position + new Vector2(area.X, area.Y);
+            // No alpha means the colour is added, which keeps the ship's outline.
+            for (var layer = 0; layer < 2; layer++)
+                spriteBatch.Draw(hull, at, source, new Color(255, 190, 170, 0), 0f,
+                    Vector2.Zero, scale, SpriteEffects.None, 0f);
         }
     }
 
