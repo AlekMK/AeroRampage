@@ -12,7 +12,7 @@ public sealed record StageDefinition(
     SectionDefinition[] Sections,
     BaseDefinition[] Bases,
     int BasesFireFromSection = 0,
-    int WeaponDropKills = 35,
+    int WeaponDropKills = 70,
     int HealthDropKills = 50)
 {
     public int TotalWaves

@@ -371,7 +371,7 @@ public class Leviathan
                         EngineBounds(i).Location.ToVector2(), scale);
 
         DrawDrones(spriteBatch, sprites);
-        if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel);
+        if (Phase == BossPhase.Overload && _shield <= 0) DrawOverload(spriteBatch, pixel, art);
 
         ShotPainter.Glowing(spriteBatch, art, _bolts, new Vector2(7, 5), Color.OrangeRed);
         ShotPainter.Missiles(spriteBatch, art, _missiles);
@@ -586,23 +586,17 @@ public class Leviathan
         return new Rectangle(0, (int)center.Y - 6, (int)center.X, 12);
     }
 
-    private void DrawOverload(SpriteBatch spriteBatch, Texture2D pixel)
+    private void DrawOverload(SpriteBatch spriteBatch, Texture2D pixel, EffectArt art)
     {
         var values = _definition.Overload;
         var blink = (int)(_attackClock * 12) % 2 == 0;
 
         if (_attack == Attack.Beam)
         {
-            var beam = BeamBounds();
             if (_attackClock < values.BeamWarning)
-            {
-                if (blink)
-                    spriteBatch.Draw(pixel, new Rectangle(0, beam.Center.Y, beam.Width, 1), Color.Red);
-                return;
-            }
-
-            spriteBatch.Draw(pixel, beam, Color.OrangeRed * 0.85f);
-            spriteBatch.Draw(pixel, new Rectangle(0, beam.Y + 4, beam.Width, 4), Color.White);
+                DrawBeamCharge(spriteBatch, pixel, art, _attackClock / values.BeamWarning);
+            else
+                DrawBeam(spriteBatch, pixel, art, _attackClock - values.BeamWarning);
         }
         else if (_attack == Attack.Wave && blink)
         {
@@ -611,6 +605,82 @@ public class Leviathan
             spriteBatch.Draw(pixel, ReactorCenter, null, Color.Crimson * 0.7f, MathHelper.PiOver4,
                 new Vector2(0.5f), size, SpriteEffects.None, 0f);
         }
+    }
+
+    // Energy gathers at the reactor while a thin sight line shows where the beam will go.
+    private void DrawBeamCharge(
+        SpriteBatch spriteBatch, Texture2D pixel, EffectArt art, float charge)
+    {
+        var source = ReactorCenter;
+        var flicker = 0.7f + 0.3f * MathF.Sin(_attackClock * 45f);
+        Band(spriteBatch, pixel, source, 0.75f, Particles.Add(Color.Red, (0.3f + 0.6f * charge) * flicker));
+
+        // Motes fall into the orb, faster as it fills.
+        for (var i = 0; i < 8; i++)
+        {
+            var travel = (_attackClock * (1.5f + charge) + i * 0.37f) % 1f;
+            var angle = i * MathHelper.TwoPi / 8f + _attackClock;
+            Particles.Stamp(spriteBatch, art.Glow,
+                source + Direction(angle) * (34f * (1f - travel)), new Vector2(7f, 3f), angle,
+                Particles.Add(Color.OrangeRed, travel));
+        }
+
+        Orb(spriteBatch, art, source, 12f + 30f * charge, flicker);
+    }
+
+    // A white hot core inside orange and red light, with knots of energy running down it.
+    private void DrawBeam(
+        SpriteBatch spriteBatch, Texture2D pixel, EffectArt art, float age)
+    {
+        var source = ReactorCenter;
+        // Opens quickly and narrows just before it ends; it hurts for as long as it shows.
+        var open = MathHelper.Clamp(
+            MathF.Min(age / 0.08f, (_definition.Overload.BeamSeconds - age) / 0.15f), 0.35f, 1f);
+        var pulse = 1f + 0.12f * MathF.Sin(age * 60f);
+        var width = open * pulse;
+
+        Band(spriteBatch, pixel, source, 24f * width, Particles.Add(Color.DarkRed, 0.35f));
+        Band(spriteBatch, pixel, source, 17f * width, Particles.Add(Color.Red, 0.45f));
+        Band(spriteBatch, pixel, source, 12f * width, new Color(230, 45, 25) * 0.9f);
+        Band(spriteBatch, pixel, source, 7.5f * width, new Color(255, 140, 40));
+        Band(spriteBatch, pixel, source, 4f * width, new Color(255, 225, 150));
+        Band(spriteBatch, pixel, source, 2f * width, Color.White);
+
+        for (var x = source.X - age * 700f % 36f; x > 0; x -= 36f)
+            Particles.Stamp(spriteBatch, art.Glow, new Vector2(x, source.Y),
+                new Vector2(30f, 15f * width), 0, Particles.Add(Color.Orange, 0.8f));
+
+        // Two crackling threads wind along the edges.
+        for (var x = 0f; x < source.X; x += 3f)
+        {
+            var wave = (7.5f + 2.5f * MathF.Sin(x * 0.21f + age * 55f)) * width;
+            var jitter = 1.5f * MathF.Sin(x * 0.77f - age * 90f);
+            for (var side = -1; side <= 1; side += 2)
+                Particles.Stamp(spriteBatch, art.Glow,
+                    new Vector2(x, source.Y + side * wave + jitter), new Vector2(6f, 2f), 0,
+                    Particles.Add(Color.OrangeRed, 0.9f));
+        }
+
+        Orb(spriteBatch, art, source, 46f * width, 1f);
+    }
+
+    // A horizontal strip from the left edge to the reactor.
+    private static void Band(SpriteBatch spriteBatch, Texture2D pixel, Vector2 source,
+        float height, Color color) =>
+        spriteBatch.Draw(pixel, new Vector2(0, source.Y - height / 2f), null, color, 0f,
+            Vector2.Zero, new Vector2(source.X, height), SpriteEffects.None, 0f);
+
+    private static void Orb(
+        SpriteBatch spriteBatch, EffectArt art, Vector2 center, float size, float strength)
+    {
+        Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(size * 1.5f), 0,
+            Particles.Add(Color.Red, strength));
+        Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(size), 0,
+            Particles.Add(Color.Orange, strength));
+        // A thin upright flare.
+        Particles.Stamp(spriteBatch, art.Glow, center, new Vector2(size * 0.18f, size * 1.7f), 0,
+            Particles.Add(Color.OrangeRed, strength));
+        Particles.Stamp(spriteBatch, art.Core, center, new Vector2(size * 0.3f), 0, Color.White);
     }
 
     private void DrawDrones(SpriteBatch spriteBatch, LeviathanSprites sprites)

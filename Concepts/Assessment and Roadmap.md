@@ -99,7 +99,7 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - Titan level 3 is two heavy plasma shots plus two unguided missiles in a fan.
 - The in-game health and weapon display uses each aircraft's accent colour (`accent` in its data file).
 - Missiles: Falcon fires two homing missiles every 1.2 s; Viper level 3 fires one every 2 s, alternating sides.
-- Pickups: a weapon upgrade every 35 kills and a one-hit repair every 50 (`stage1.json`). The drone power-up is not used in Stage 1.
+- Pickups: a weapon upgrade every 70 kills and a one-hit repair every 50 (`stage1.json`). The drone power-up is not used in Stage 1.
 - One health power-up always appears as the boss arrives, where the last enemy fell.
 - Balance pass (2027-01-01): Titan slower with fewer missiles, Viper smaller, Gunship tougher, twice the boss drones.
 - Wide and tall screens (extending the scenery, fullscreen) are left for later; the picture stays 16:9 with bars.
