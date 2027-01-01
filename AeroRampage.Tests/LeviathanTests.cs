@@ -63,6 +63,14 @@ public class LeviathanTests
     }
 
     [Fact]
+    public void Each_phase_starts_with_a_full_bar()
+    {
+        var boss = ReachSiege();
+
+        Assert.Equal(1f, boss.PhaseHealth);
+    }
+
+    [Fact]
     public void Siege_fires_missiles_and_launches_drones()
     {
         var boss = ReachSiege();

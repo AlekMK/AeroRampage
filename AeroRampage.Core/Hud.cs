@@ -6,29 +6,32 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage;
 
-/// <summary>Health and weapon level, top left, in the colour of the aircraft being flown.</summary>
+/// <summary>Health, weapon level and score, top left, in the colour of the aircraft being flown.</summary>
 public static class Hud
 {
     private const int BarLeft = 22;
     private const int HealthWidth = 40;
     private const float Slant = 0.6f; // how far a bar leans, per unit of height
 
+    private static int _shownScore;
+    private static string _scoreText = "000000";
+
     /// <param name="topSprite">The aircraft seen from above, nose up; used as its emblem.</param>
     /// <param name="seconds">Game time, for the low health warning.</param>
     public static void Draw(SpriteBatch spriteBatch, Texture2D pixel, Texture2D topSprite,
-        AircraftDefinition aircraft, int health, int weaponLevel, float seconds)
+        AircraftDefinition aircraft, int health, int weaponLevel, int score, float seconds)
     {
         var rgb = Convert.FromHexString(aircraft.Accent);
         var accent = new Color(rgb[0], rgb[1], rgb[2]);
         var back = new Color(8, 14, 28) * 0.72f;
 
         // Plate, with the accent down its left side and along the bottom.
-        Slanted(spriteBatch, pixel, 4, 4, 58, 17, back);
-        spriteBatch.Draw(pixel, new Rectangle(4, 4, 1, 17), accent);
-        spriteBatch.Draw(pixel, new Rectangle(4, 20, 40, 1), accent * 0.8f);
+        Slanted(spriteBatch, pixel, 4, 4, 58, 25, back);
+        spriteBatch.Draw(pixel, new Rectangle(4, 4, 1, 25), accent);
+        spriteBatch.Draw(pixel, new Rectangle(4, 28, 40, 1), accent * 0.8f);
 
         // Emblem: the top view turned to point right.
-        spriteBatch.Draw(topSprite, new Vector2(13, 12), null, Color.White, MathHelper.PiOver2,
+        spriteBatch.Draw(topSprite, new Vector2(13, 16), null, Color.White, MathHelper.PiOver2,
             new Vector2(topSprite.Width, topSprite.Height) / 2f, 14f / topSprite.Height,
             SpriteEffects.None, 0f);
 
@@ -43,6 +46,15 @@ public static class Hud
         for (var i = 0; i < WeaponDefinition.LevelCount; i++)
             Cell(spriteBatch, pixel, BarLeft + i * 10, 15, 9, 3,
                 i < weaponLevel ? accent : Color.White * 0.14f);
+
+        // Fixed width, so the number does not jump as it grows. The text is built only on change.
+        if (score != _shownScore)
+        {
+            _shownScore = score;
+            _scoreText = score.ToString("D6");
+        }
+
+        PixelText.Draw(spriteBatch, pixel, _scoreText, BarLeft, 21, 1, Color.White);
     }
 
     // A slanted bar with a light strip along the top, so it looks lit.

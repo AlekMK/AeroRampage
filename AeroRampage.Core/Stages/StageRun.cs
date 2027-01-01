@@ -143,7 +143,7 @@ public sealed class StageRun
         _bases.DrawShots(spriteBatch, art.Effects);
         _particles.Draw(spriteBatch, art.Effects);
         Hud.Draw(spriteBatch, art.Pixel, emblem, _aircraft,
-            Player.Health, Player.WeaponLevel, _time);
+            Player.Health, Player.WeaponLevel, Player.Score, _time);
     }
 
     public int PickupCount => _pickups.Count;

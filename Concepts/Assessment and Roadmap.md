@@ -103,3 +103,4 @@ Folders in Core are added when first needed: Input, Players, Weapons, Enemies, B
 - One health power-up always appears as the boss arrives, where the last enemy fell.
 - Balance pass (2027-01-01): Titan slower with fewer missiles, Viper smaller, Gunship tougher, twice the boss drones.
 - Wide and tall screens (extending the scenery, fullscreen) are left for later; the picture stays 16:9 with bars.
+- The score is shown in the health and weapon box. LEVIATHAN has one health bar per phase (yellow, orange, red), emptied in turn.

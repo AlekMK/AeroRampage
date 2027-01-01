@@ -34,6 +34,9 @@ public class Leviathan
     private const int Bursts = 3;
     private const int LaneMargin = 3; // weak points are a little taller to shots than drawn
 
+    private static readonly Color[] BarColors =
+        [new(255, 205, 40), new(255, 120, 20), new(225, 30, 40)]; // in phase order
+
     private readonly LeviathanDefinition _definition;
     private readonly int _screenWidth;
     private readonly int _screenHeight;
@@ -41,6 +44,7 @@ public class Leviathan
     // Weak points: turrets first, then missile bays, engines and the reactor.
     private readonly (Area Area, BossPhase Phase)[] _parts;
     private readonly int[] _partHealth;
+    private readonly int[] _fullHealth;
     private readonly float[] _cooldowns;
 
     private readonly BulletPool _bolts = new(64, 5, 5);
@@ -116,6 +120,7 @@ public class Leviathan
         _parts[count - 1] = (definition.Reactor.Area, BossPhase.Overload);
         _partHealth[count - 1] = definition.Reactor.Health;
 
+        _fullHealth = (int[])_partHealth.Clone();
         Health = definition.MaxHealth;
     }
 
@@ -123,6 +128,23 @@ public class Leviathan
 
     /// <summary>Whole-boss health; only damage to weak points lowers it.</summary>
     public int Health { get; private set; }
+
+    /// <summary>How much of the current phase's weak points is left, from 1 down to 0.</summary>
+    public float PhaseHealth
+    {
+        get
+        {
+            int left = 0, full = 0;
+            for (var i = 0; i < _parts.Length; i++)
+            {
+                if (_parts[i].Phase != Phase) continue;
+                left += _partHealth[i];
+                full += _fullHealth[i];
+            }
+
+            return full == 0 ? 0 : left / (float)full;
+        }
+    }
 
     /// <summary>Projectiles of all kinds in flight.</summary>
     public int ShotCount => _bolts.Count + _missiles.Count + _wave.Count;
@@ -604,16 +626,36 @@ public class Leviathan
         }
     }
 
+    // One bar per phase, emptied in turn. What is drained shows the next phase's bar behind
+    // it, and the last one is red.
     private void DrawHealthBar(SpriteBatch spriteBatch, Texture2D pixel)
     {
-        const int width = 200;
+        if (Phase == BossPhase.Destroyed) return;
+
+        const int width = 220;
+        const int height = 7;
         var left = (_screenWidth - width) / 2;
-        spriteBatch.Draw(pixel, new Rectangle(left, 8, width, 6), Color.DimGray);
-        spriteBatch.Draw(pixel,
-            new Rectangle(left, 8, width * Health / _definition.MaxHealth, 6), Color.Red);
-        // Marks where the next phases begin.
-        spriteBatch.Draw(pixel, new Rectangle(left + width * 35 / 100, 7, 1, 8), Color.White);
-        spriteBatch.Draw(pixel, new Rectangle(left + width * 70 / 100, 7, 1, 8), Color.White);
+        var color = BarColors[(int)Phase];
+        var behind = Phase < BossPhase.Overload
+            ? BarColors[(int)Phase + 1]
+            : new Color(40, 14, 18);
+        var filled = (int)MathF.Ceiling(width * PhaseHealth);
+
+        spriteBatch.Draw(pixel, new Rectangle(left - 2, 6, width + 4, height + 4), Color.Black * 0.75f);
+        spriteBatch.Draw(pixel, new Rectangle(left, 8, width, height), behind);
+        spriteBatch.Draw(pixel, new Rectangle(left, 8, filled, height), color);
+        // A light top edge, and a bright line where the current bar ends.
+        spriteBatch.Draw(pixel, new Rectangle(left, 8, filled, 2), Color.White * 0.3f);
+        spriteBatch.Draw(pixel, new Rectangle(left + filled - 1, 8, 1, height), Color.White);
+
+        PixelText.Draw(spriteBatch, pixel, _definition.Name, left, 18, 1, Color.White);
+        // A mark for each bar still to empty, this one included.
+        for (var phase = (int)Phase; phase <= (int)BossPhase.Overload; phase++)
+        {
+            var slot = (int)BossPhase.Overload - phase;
+            spriteBatch.Draw(pixel, new Rectangle(left + width - 10 - slot * 12, 18, 10, 4),
+                BarColors[phase]);
+        }
     }
 
     private static void DrawTexture(
