@@ -55,6 +55,7 @@ public class Leviathan
     private readonly (Vector2 Position, int Health, bool Guardian, float Cooldown)[] _drones;
     private readonly Particles _particles;
     private float _trail;
+    private float _hullWear; // damage from hull hits that has not yet added up to a point
     private readonly Func<Rectangle, int, bool> _touches;
     private readonly Func<Vector2, Vector2?> _homeOnPlayer;
 
@@ -302,7 +303,30 @@ public class Leviathan
         }
 
         // Shots lined up with an open weak point pass over the armour in front of it.
-        return !inLine && TouchesHull(bullet);
+        if (inLine || !TouchesHull(bullet)) return false;
+
+        if (_shield <= 0) WearHull(damage);
+        return true;
+    }
+
+    // Hits on the armour count for a small share. They wear down the healthiest weak point of
+    // the phase but never finish one off: that takes a direct hit.
+    private void WearHull(int damage)
+    {
+        _hullWear += damage * _definition.HullDamage;
+        while (_hullWear >= 1)
+        {
+            _hullWear -= 1;
+            var worn = -1;
+            for (var i = 0; i < _parts.Length; i++)
+                if (IsTarget(i) && _partHealth[i] > 1 &&
+                    (worn < 0 || _partHealth[i] > _partHealth[worn]))
+                    worn = i;
+
+            if (worn < 0) return;
+            _partHealth[worn]--;
+            Health--;
+        }
     }
 
     /// <summary>True if the area touches the boss, a drone or one of its attacks.</summary>
@@ -408,6 +432,7 @@ public class Leviathan
     {
         Phase++;
         _shield = PhaseShieldSeconds;
+        _hullWear = 0;
         _attack = Attack.Bolts;
         _attackClock = 0;
         _burstsFired = 0;

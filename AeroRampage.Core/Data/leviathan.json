@@ -32,6 +32,7 @@
     { "area": { "x": 202, "y": 26, "width": 41, "height": 17 }, "health": 50 },
     { "area": { "x": 196, "y": 44, "width": 47, "height": 17 }, "health": 50 }
   ],
+  "hullDamage": 0.1,
   "engineLoss": 0.35,
   "reactor": { "area": { "x": 123, "y": 38, "width": 19, "height": 19 }, "health": 350 },
   "overload": {

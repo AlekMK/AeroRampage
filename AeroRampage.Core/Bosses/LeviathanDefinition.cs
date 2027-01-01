@@ -24,7 +24,8 @@ public sealed record LeviathanDefinition(
     ReactorDefinition Reactor,
     OverloadDefinition Overload,
     EngineDefinition[] Engines,
-    float EngineLoss)
+    float EngineLoss,
+    float HullDamage = 0)
 {
     public static LeviathanDefinition Load() => Parse(GameData.ReadText("Data.leviathan.json"));
 
@@ -42,6 +43,7 @@ public sealed record LeviathanDefinition(
             boss.Reactor.Health <= 0 ||
             boss.Engines is not { Length: > 0 } || boss.EngineLoss < 0 ||
             boss.EngineLoss * boss.Engines.Length >= 1 ||
+            boss.HullDamage is < 0 or > 1 ||
             boss.Overload is not { BurstSpreadDegrees.Length: > 0 } ||
             boss.Overload.Pause < 0 || boss.Overload.BeamWarning <= 0 ||
             boss.Overload.BeamSeconds <= 0 || boss.Overload.WaveWarning <= 0 ||

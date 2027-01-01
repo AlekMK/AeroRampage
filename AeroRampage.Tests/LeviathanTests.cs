@@ -71,6 +71,41 @@ public class LeviathanTests
     }
 
     [Fact]
+    public void Hull_hits_wear_the_boss_down_slowly_and_never_end_a_phase()
+    {
+        var boss = new Leviathan(_data, 480, 270);
+        Run(boss, 10); // long enough to arrive
+        var shot = HullShot(boss);
+
+        for (var i = 0; i < 10; i++)
+            Assert.True(boss.TryHit(shot, 1));
+        Assert.InRange(boss.Health, _data.MaxHealth - 1, _data.MaxHealth - 0);
+
+        for (var i = 0; i < 100_000; i++)
+            boss.TryHit(shot, 1);
+        Assert.Equal(BossPhase.Assault, boss.Phase);
+        Assert.True(boss.Health < _data.MaxHealth);
+    }
+
+    // A place on the armour that is not level with any turret.
+    private Rectangle HullShot(Leviathan boss)
+    {
+        var top = boss.TurretBounds(0).Y - _data.Turrets[0].Area.Y;
+        var left = boss.TurretBounds(0).X - _data.Turrets[0].Area.X;
+        foreach (var hull in _data.Hull)
+            for (var y = hull.Y; y < hull.Y + hull.Height - 2; y++)
+            {
+                var level = false;
+                foreach (var turret in _data.Turrets)
+                    level |= y + 2 > turret.Area.Y - 4 && y < turret.Area.Y + turret.Area.Height + 4;
+                if (!level)
+                    return new Rectangle(left + hull.X + 1, top + y, 2, 2);
+            }
+
+        throw new System.InvalidOperationException("No open stretch of hull.");
+    }
+
+    [Fact]
     public void Siege_fires_missiles_and_launches_drones()
     {
         var boss = ReachSiege();

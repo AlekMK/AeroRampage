@@ -115,4 +115,5 @@ Where this differs from the sections above, this section applies.
 - Siege: homing missiles and up to twelve drones (Strikers, plus one Guardian that blocks shots).
 - Overload: aimed bursts from the reactor, a warned beam, then the Crimson Wave.
 - Destroyed weak points never block shots.
+- Hits on the hull do a tenth of their damage (`hullDamage`). They cannot destroy a weak point by themselves.
 - Values are in `AeroRampage.Core/Data/leviathan.json`.
