@@ -62,13 +62,16 @@ public class Player
         _nextMissile = 0;
     }
 
+    /// <summary>The highest the ship may fly; above zero under a rail or in a tunnel.</summary>
+    public float Top { get; set; }
+
     public void Update(float seconds, Func<Vector2, Vector2?>? findTarget = null)
     {
         _safeLeft -= seconds;
 
         _position += _input.Move() * _aircraft.Speed * seconds;
         _position.X = MathHelper.Clamp(_position.X, 0, _screenWidth - _aircraft.Sprite.Width);
-        _position.Y = MathHelper.Clamp(_position.Y, 0, _screenHeight - _aircraft.Sprite.Height);
+        _position.Y = MathHelper.Clamp(_position.Y, Top, _screenHeight - _aircraft.Sprite.Height);
 
         _bullets.Update(seconds, _screenWidth, _screenHeight);
         _missiles.Update(seconds, _screenWidth, _screenHeight, findTarget);

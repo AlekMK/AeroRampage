@@ -40,8 +40,12 @@ public class EnemyWaves
         public bool Leaving => Type.Move == EnemyMove.Hover && HoverLeft <= 0;
         public int Y => (int)(BaseY + MathF.Sin(Age * 3f) * Swing);
         public Rectangle Bounds => new((int)X, Y, Type.Width, Type.Height);
+        public bool Hanging => Type.Move == EnemyMove.Ceiling; // drawn upside down
+        public int Flip(int y) => Hanging ? Type.Height - y : y;
         public Rectangle Hitbox => new(
-            (int)X + Type.Hitbox.X, Y + Type.Hitbox.Y, Type.Hitbox.Width, Type.Hitbox.Height);
+            (int)X + Type.Hitbox.X,
+            Y + (Hanging ? Type.Height - Type.Hitbox.Y - Type.Hitbox.Height : Type.Hitbox.Y),
+            Type.Hitbox.Width, Type.Hitbox.Height);
     }
 
     private readonly List<Enemy> _enemies = new();
@@ -84,7 +88,10 @@ public class EnemyWaves
         foreach (var section in stage.Sections)
         foreach (var formation in section.Formations)
         foreach (var group in formation)
-            IndexOf(group.Enemy);
+            if (types[IndexOf(group.Enemy)].Move == EnemyMove.Ceiling &&
+                section.Ceiling == Ceiling.None)
+                throw new InvalidOperationException(
+                    $"'{group.Enemy}' hangs, so its section needs a rail or a tunnel.");
     }
 
     public int Count => _enemies.Count;
@@ -198,7 +205,8 @@ public class EnemyWaves
             var sprite = sprites[enemy.TypeIndex];
             spriteBatch.Draw(sprite, enemy.Bounds.Location.ToVector2(), null,
                 enemy.Flash > 0 ? Color.OrangeRed : Color.White, 0f, Vector2.Zero,
-                enemy.Type.Width / (float)sprite.Width, SpriteEffects.None, 0f);
+                enemy.Type.Width / (float)sprite.Width,
+                enemy.Hanging ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
         }
 
         foreach (var enemy in _enemies)
@@ -233,7 +241,7 @@ public class EnemyWaves
         enemy.Cooldown is > 0 and <= ChargeSeconds;
 
     private static Vector2 MuzzleOf(Enemy enemy) =>
-        new(enemy.X + enemy.Type.Muzzle!.X, enemy.Y + enemy.Type.Muzzle.Y);
+        new(enemy.X + enemy.Type.Muzzle!.X, enemy.Y + enemy.Flip(enemy.Type.Muzzle.Y));
 
     private void UpdateGun(Enemy enemy, float seconds, Vector2 target)
     {
@@ -266,15 +274,19 @@ public class EnemyWaves
     {
         var section = _stage.Sections[Section];
         var formation = section.Formations[_generator.Pick(section.Formations.Length)];
-        var lane = _height / formation.Length;
+        var top = Overhead.HeightOf(section.Ceiling);
+        // Fliers stay below the ceiling, and clear of turrets hanging from a rail.
+        var sky = section.Ceiling == Ceiling.Rail ? top + 24 : top;
+        var lane = (_height - sky) / formation.Length;
 
         for (var g = 0; g < formation.Length; g++)
         {
             var index = IndexOf(formation[g].Enemy);
             var type = _types[index];
-            var path = _generator.Next(g * lane, (g + 1) * lane, type.Height);
+            var path = _generator.Next(sky + g * lane, sky + (g + 1) * lane, type.Height);
             // Walkers keep to the floor, whatever lane the wave gave them.
             if (type.Move == EnemyMove.Ground) path = new Lane(_height - type.Height, 0);
+            if (type.Move == EnemyMove.Ceiling) path = new Lane(top, 0);
 
             // Start just off the right edge, one behind the other.
             for (var i = 0; i < formation[g].Count; i++)

@@ -19,7 +19,9 @@ public sealed record StageArt(
     Texture2D[] Enemies,
     LeviathanSprites Boss,
     Texture2D WeaponPickup,
-    Texture2D HealthPickup);
+    Texture2D HealthPickup,
+    Texture2D Girder,
+    Texture2D TunnelWall);
 
 /// <summary>
 /// One flight through a stage, from its first wave (or a checkpoint) to the end. A retry is a
@@ -39,6 +41,7 @@ public sealed class StageRun
     private readonly Particles _particles = new();
     private readonly EnemyWaves _enemies;
     private readonly GroundBases _bases;
+    private readonly Overhead _overhead;
     private readonly Pickups _pickups;
     private readonly Func<Rectangle, int, bool> _hitByBullet; // cached to avoid allocating every frame
     private readonly Func<bool> _passesThrough; // cached for the same reason
@@ -80,6 +83,7 @@ public sealed class StageRun
             enemyTypes, stage, width, ground, seed, _particles, from?.Section ?? 0);
         _bases = new GroundBases(stage.Bases, width, ground, seed, _particles);
         _section = _enemies.Section;
+        _overhead = new Overhead(stage.Sections[_section].Ceiling, width);
     }
 
     /// <summary>A point worth saving was passed. Never raised in a boss test run.</summary>
@@ -96,6 +100,8 @@ public sealed class StageRun
         _particles.Update(seconds); // keeps burning after the run ends
         if (IsOver) return;         // the action freezes
 
+        _overhead.Update(seconds);
+        Player.Top = _overhead.LimitFor(Player.Bounds);
         Player.Update(seconds, _findTarget);
         _trail -= seconds;
         if (_trail <= 0)
@@ -125,6 +131,7 @@ public sealed class StageRun
         {
             _section = _enemies.Section;
             SaveCheckpoint(_section);
+            _overhead.Enter(_stage.Sections[_section].Ceiling);
         }
 
         _pickups.Update(seconds);
@@ -138,6 +145,8 @@ public sealed class StageRun
     /// <param name="emblem">Its top view, for the health display.</param>
     public void Draw(SpriteBatch spriteBatch, StageArt art, Texture2D ship, Texture2D emblem)
     {
+        _overhead.Draw(spriteBatch, art.Girder, art.TunnelWall, art.Pixel,
+            _height - _stage.FloorHeight - 2);
         _bases.Draw(spriteBatch, art.Bases);
         _enemies.Draw(spriteBatch, art.Enemies, art.Effects);
         _pickups.Draw(spriteBatch, art.WeaponPickup, art.HealthPickup, art.Effects);

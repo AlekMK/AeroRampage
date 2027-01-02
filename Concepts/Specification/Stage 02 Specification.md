@@ -15,10 +15,29 @@
 | Big | `Big Air.png`: Heavy Gunship | `Big Ground.png`: Heavy Crawler |
 
 - The Ground Turret stands on the factory floor and scrolls with it.
+- Top rail: in the Industrial Defenses section a girder runs overhead and turrets drive along it upside down.
+- Straight tunnel with entrance and exit (one section, wall and girder from `Tunnel 1.jpeg`). The roof and floor block the ship and do no damage yet; no skis yet.
 - City: the two building sheets form the near and far skylines; the two floor strips alternate. The floor (`floorHeight` in the stage data) limits how low everything flies.
-- Not in the game yet: the tunnel pictures.
+- Not in the game yet: the sloped tunnel picture.
 - Stage 02 unlocks when Stage 01 is completed and can be picked on the title screen. `--stage 2` flies it at once for testing.
-- Not yet: rail turrets on ceiling and wall tracks, wall and ceiling crawlers, Repair Drone, tunnels, Tunnel Safety Skis, mining descent, IRONCLAW.
+- Not yet: turrets on wall tracks, wall and ceiling crawlers, Repair Drone, Tunnel Safety Skis, mining descent, IRONCLAW.
+
+## Tunnel segment plan
+
+| # | Segment | Description | Priority | State |
+|---|---|---|---|---|
+| 1 | Straight Tunnel | Horizontal passage with consistent ceiling and floor clearance | Critical | Done (simple) |
+| 2 | Ascending Tunnel | Straight passage sloping up at a set angle | Critical | Later |
+| 3 | Descending Tunnel | Straight passage sloping down at a set angle | Critical | Later |
+| 4 | Upward Bend | Horizontal to ascending | Critical | Later |
+| 5 | Downward Bend | Horizontal to descending | Critical | Later |
+| 6 | Leveling Bend | Ascending or descending back to horizontal | Critical | Later |
+| 7 | Narrow Passage | Reduced vertical clearance, precise navigation | High | Later |
+| 8 | Wide Chamber | Room to manoeuvre and fight | High | Later |
+| 9 | Tunnel Entrance | Open air into tunnel | Critical | Done (simple) |
+| 10 | Tunnel Exit | Tunnel back to open space | Critical | Done (simple) |
+| 11 | Hazard Tunnel | Machinery, moving obstacles, environmental hazards | Medium | Later |
+| 12 | Branching Tunnel | Splits into routes that rejoin | Future | Later |
 
 ## 1. Stage Overview
 

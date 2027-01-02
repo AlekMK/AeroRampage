@@ -113,7 +113,9 @@ public class AeroRampageGame : Game
             Array.ConvertAll(_enemyTypes, type => LoadTexture($"Assets.{type.Sprite}.png")),
             LoadBossSprites(),
             LoadTexture("Assets.pickup_weapon.png"),
-            LoadTexture("Assets.pickup_health.png"));
+            LoadTexture("Assets.pickup_health.png"),
+            LoadTexture("Assets.girder.png"),
+            LoadTexture("Assets.tunnel_wall.png"));
     }
 
     private LeviathanSprites LoadBossSprites()

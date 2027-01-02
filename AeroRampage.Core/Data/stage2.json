@@ -31,13 +31,26 @@
     {
       "waves": 12,
       "interval": 3.6,
+      "ceiling": "Rail",
       "formations": [
         [{ "enemy": "Crawler", "count": 2 }],
+        [{ "enemy": "Ceiling Turret", "count": 3 }],
         [{ "enemy": "Rail Turret", "count": 3 }],
-        [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Rail Turret", "count": 2 }],
-        [{ "enemy": "Mining Drone", "count": 3 }, { "enemy": "Crawler", "count": 1 }],
-        [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Crawler", "count": 2 }],
-        [{ "enemy": "Mining Drone", "count": 2 }]
+        [{ "enemy": "Ceiling Turret", "count": 2 }, { "enemy": "Rail Turret", "count": 2 }],
+        [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Ceiling Turret", "count": 2 }],
+        [{ "enemy": "Mining Drone", "count": 3 }, { "enemy": "Crawler", "count": 1 }]
+      ]
+    },
+    {
+      "waves": 10,
+      "interval": 3.8,
+      "ceiling": "Tunnel",
+      "formations": [
+        [{ "enemy": "Mining Drone", "count": 2 }],
+        [{ "enemy": "Ceiling Turret", "count": 2 }],
+        [{ "enemy": "Rail Turret", "count": 3 }],
+        [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Ceiling Turret", "count": 2 }],
+        [{ "enemy": "Crawler", "count": 1 }, { "enemy": "Ceiling Turret", "count": 2 }]
       ]
     },
     {

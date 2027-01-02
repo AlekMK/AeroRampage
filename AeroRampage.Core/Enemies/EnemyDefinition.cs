@@ -53,10 +53,10 @@ public sealed record EnemyDefinition(
 public enum EnemyWeapon { None, Bullet, Laser }
 
 /// <summary>
-/// Fly crosses the screen weaving; Ground walks along the floor; Hover flies in, stays for
-/// HoverSeconds and leaves the way it came.
+/// Fly crosses the screen weaving; Ground drives along the floor; Ceiling hangs from the rail
+/// or roof overhead; Hover flies in, stays for HoverSeconds and leaves the way it came.
 /// </summary>
-public enum EnemyMove { Fly, Ground, Hover }
+public enum EnemyMove { Fly, Ground, Hover, Ceiling }
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

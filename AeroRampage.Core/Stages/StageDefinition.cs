@@ -82,7 +82,11 @@ public sealed record StageDefinition(
 /// Waves arrive every Interval seconds; each is one formation picked by the seed. A formation
 /// with several groups is a mixed wave, the groups flying in separate lanes, top to bottom.
 /// </summary>
-public sealed record SectionDefinition(int Waves, float Interval, GroupDefinition[][] Formations);
+public sealed record SectionDefinition(
+    int Waves, float Interval, GroupDefinition[][] Formations, Ceiling Ceiling = Ceiling.None);
+
+/// <summary>What is overhead: open sky, a rail for hanging turrets, or a tunnel roof.</summary>
+public enum Ceiling { None, Rail, Tunnel }
 
 public sealed record GroupDefinition(string Enemy, int Count);
 
