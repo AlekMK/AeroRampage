@@ -236,7 +236,11 @@ public class EnemyWaves
     private bool CanShoot(Enemy enemy) =>
         enemy.X + enemy.Type.Width <= _width && enemy.X - _target.X >= MinFireDistance;
 
+    private static bool Spent(Enemy enemy) =>
+        enemy.Type.ShotLimit > 0 && enemy.Shots >= enemy.Type.ShotLimit;
+
     private bool IsCharging(Enemy enemy) =>
+        !Spent(enemy) &&
         enemy.Type.Weapon == EnemyWeapon.Laser && CanShoot(enemy) &&
         enemy.Cooldown is > 0 and <= ChargeSeconds;
 
@@ -245,7 +249,7 @@ public class EnemyWaves
 
     private void UpdateGun(Enemy enemy, float seconds, Vector2 target)
     {
-        if (!CanShoot(enemy)) return;
+        if (!CanShoot(enemy) || Spent(enemy)) return;
 
         enemy.Cooldown -= seconds;
         if (enemy.Cooldown > 0) return;

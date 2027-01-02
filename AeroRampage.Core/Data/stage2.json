@@ -5,6 +5,8 @@
   "hasBoss": false,
   "basesFireFromSection": 2,
   "floorHeight": 26,
+  "baseGapMin": 400,
+  "baseGapMax": 700,
   "weaponDropKills": 40,
   "healthDropKills": 35,
   "bases": [

@@ -17,7 +17,9 @@ public sealed record StageDefinition(
     string Id = "stage1",
     bool HasBoss = true,
     StageBackdrop Backdrop = StageBackdrop.Mountains,
-    int FloorHeight = 0)
+    int FloorHeight = 0,
+    int BaseGapMin = 70,
+    int BaseGapMax = 220)
 {
     /// <summary>How many stages have data files, numbered from 1.</summary>
     public const int Count = 2;
@@ -57,6 +59,9 @@ public sealed record StageDefinition(
                         throw new InvalidDataException("A group needs an enemy and a count.");
             }
         }
+
+        if (stage.BaseGapMin < 0 || stage.BaseGapMax < stage.BaseGapMin)
+            throw new InvalidDataException($"Stage '{stage.Name}' has an invalid building gap.");
 
         if (stage.FloorHeight < 0)
             throw new InvalidDataException($"Stage '{stage.Name}' has an invalid floor.");

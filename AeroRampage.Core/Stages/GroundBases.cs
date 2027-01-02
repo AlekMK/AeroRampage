@@ -14,8 +14,6 @@ namespace AeroRampage.Stages;
 public class GroundBases
 {
     public const float ScrollSpeed = 40f;
-    private const int MinGap = 70;
-    private const int MaxGap = 220;
     private const float MinFireDistance = 40f;
     private const float FlashSeconds = 0.08f;
     private const float MissileTurn = 1.3f;
@@ -38,6 +36,8 @@ public class GroundBases
     private readonly BulletPool _missiles = new(16, 7, 4);
     private readonly Particles _particles;
     private readonly Random _random;
+    private readonly int _minGap;
+    private readonly int _maxGap;
     private readonly int _width;
     private readonly int _height;
     private readonly Func<Rectangle, int, bool> _touches;
@@ -47,8 +47,10 @@ public class GroundBases
     private float _trail;
 
     public GroundBases(BaseDefinition[] types, int width, int height, int seed,
-        Particles? particles = null)
+        Particles? particles = null, int minGap = 70, int maxGap = 220)
     {
+        _minGap = minGap;
+        _maxGap = maxGap;
         _types = types;
         _width = width;
         _height = height;
@@ -214,7 +216,7 @@ public class GroundBases
             _bases.Add(new Base
             {
                 Type = type, TypeIndex = index, Health = type.Health,
-                Cooldown = type.FireInterval / 2, X = after + _random.Next(MinGap, MaxGap + 1)
+                Cooldown = type.FireInterval / 2, X = after + _random.Next(_minGap, _maxGap + 1)
             });
         }
     }

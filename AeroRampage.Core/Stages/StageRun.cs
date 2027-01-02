@@ -81,7 +81,8 @@ public sealed class StageRun
 
         _enemies = new EnemyWaves(
             enemyTypes, stage, width, ground, seed, _particles, from?.Section ?? 0);
-        _bases = new GroundBases(stage.Bases, width, ground, seed, _particles);
+        _bases = new GroundBases(stage.Bases, width, ground, seed, _particles,
+            stage.BaseGapMin, stage.BaseGapMax);
         _section = _enemies.Section;
         _overhead = new Overhead(stage.Sections[_section].Ceiling, width);
     }
