@@ -16,10 +16,16 @@ public class ScrollingRow
     private readonly float _maxGap;
     private readonly int _screenWidth;
     private readonly Random _random;
+    private readonly int _pictures;
 
+    /// <param name="pictures">
+    /// When pieces are variants of fewer pictures (piece % pictures), neighbours never share one.
+    /// </param>
     public ScrollingRow(
-        float[] widths, float speed, float minGap, float maxGap, int screenWidth, Random random)
+        float[] widths, float speed, float minGap, float maxGap, int screenWidth, Random random,
+        int? pictures = null)
     {
+        _pictures = pictures ?? widths.Length;
         _widths = widths;
         _speed = speed;
         _minGap = minGap;
@@ -51,7 +57,8 @@ public class ScrollingRow
             var previous = _items.Count == 0 ? -1 : _items[^1].Piece;
             var piece = _random.Next(_widths.Length);
             // Never the same picture twice in a row.
-            if (piece == previous && _widths.Length > 1) piece = (piece + 1) % _widths.Length;
+            while (previous >= 0 && _pictures > 1 && piece % _pictures == previous % _pictures)
+                piece = (piece + 1) % _widths.Length;
 
             var gap = _minGap + (float)_random.NextDouble() * (_maxGap - _minGap);
             _items.Add((piece, _items.Count == 0 ? Math.Min(gap, 0) : RightEdge() + gap));
