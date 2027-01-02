@@ -8,8 +8,6 @@
   "weaponDropKills": 40,
   "healthDropKills": 35,
   "bases": [
-    { "sprite": "turret_rail", "width": 32, "height": 24, "hitbox": { "x": 2, "y": 2, "width": 28, "height": 22 },
-      "weapon": "Gun", "health": 6, "score": 250, "fireInterval": 1.8, "shotSpeed": 130, "muzzle": { "x": 1, "y": 8 } },
     { "sprite": "turret_ground", "width": 54, "height": 40, "hitbox": { "x": 8, "y": 6, "width": 42, "height": 34 },
       "weapon": "Missile", "health": 14, "score": 400, "fireInterval": 3.5, "shotSpeed": 90, "muzzle": { "x": 3, "y": 4 } }
   ],
@@ -35,6 +33,8 @@
       "interval": 3.6,
       "formations": [
         [{ "enemy": "Crawler", "count": 2 }],
+        [{ "enemy": "Rail Turret", "count": 3 }],
+        [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Rail Turret", "count": 2 }],
         [{ "enemy": "Mining Drone", "count": 3 }, { "enemy": "Crawler", "count": 1 }],
         [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Crawler", "count": 2 }],
         [{ "enemy": "Mining Drone", "count": 2 }]

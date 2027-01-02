@@ -9,16 +9,16 @@
 
 | Size | Air | Ground |
 |---|---|---|
-| Drone | `Drone Air.png`: reserved for IRONCLAW to deploy | art to come |
-| Small | `Small Air.png`: Mining Drone (flies in, hovers, fires, retreats) | art to come |
+| Drone | `Drone Air.png`: reserved for IRONCLAW to deploy | not needed |
+| Small | `Small Air.png`: Mining Drone (flies in, hovers, fires, retreats) | `Rail Turret.png`: Rail Turret (drives along the floor, firing) |
 | Medium | art to come | `Medium Ground.png`: Crawler |
 | Big | `Big Air.png`: Heavy Gunship | `Big Ground.png`: Heavy Crawler |
 
-- Rail Turret and Ground Turret stand on the factory floor and scroll with it. The Rail Turret does not move along a rail yet.
+- The Ground Turret stands on the factory floor and scrolls with it.
 - City: the two building sheets form the near and far skylines; the two floor strips alternate. The floor (`floorHeight` in the stage data) limits how low everything flies.
 - Not in the game yet: the tunnel pictures.
 - Stage 02 unlocks when Stage 01 is completed and can be picked on the title screen. `--stage 2` flies it at once for testing.
-- Not yet: moving rail turrets, wall and ceiling crawlers, Repair Drone, tunnels, Tunnel Safety Skis, mining descent, IRONCLAW.
+- Not yet: rail turrets on ceiling and wall tracks, wall and ceiling crawlers, Repair Drone, tunnels, Tunnel Safety Skis, mining descent, IRONCLAW.
 
 ## 1. Stage Overview
 
