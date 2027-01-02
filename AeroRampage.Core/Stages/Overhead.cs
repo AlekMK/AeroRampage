@@ -94,9 +94,9 @@ public sealed class Overhead
                 Tile(spriteBatch, wall, span, height, floorTop - height, WallTint);
             Tile(spriteBatch, girder, span, 0, height, Color.White);
 
-            var bottom = span.Kind == Ceiling.Tunnel ? floorTop : height; // of the end frames
-            Portal(spriteBatch, pixel, span.Left, bottom);
-            Portal(spriteBatch, pixel, span.Right - PortalWidth, bottom);
+            var wallBottom = span.Kind == Ceiling.Tunnel ? floorTop : height;
+            Portal(spriteBatch, pixel, span.Left, height, wallBottom);
+            Portal(spriteBatch, pixel, span.Right - PortalWidth, height, wallBottom);
         }
     }
 
@@ -126,14 +126,21 @@ public sealed class Overhead
         }
     }
 
-    // A hazard-striped edge where a rail or tunnel begins and ends.
-    private void Portal(SpriteBatch spriteBatch, Texture2D pixel, float x, int bottom)
+    // A hazard-striped end to the roof, and under it a dark edge to the tunnel wall.
+    private void Portal(
+        SpriteBatch spriteBatch, Texture2D pixel, float x, int ceiling, int wallBottom)
     {
         if (x < -PortalWidth || x > _width) return;
 
-        for (var y = 0; y < bottom; y += 6)
-            spriteBatch.Draw(pixel, new Vector2(x, y), null,
-                y / 6 % 2 == 0 ? new Color(214, 160, 32) : new Color(28, 28, 32), 0f, Vector2.Zero,
-                new Vector2(PortalWidth, Math.Min(6, bottom - y)), SpriteEffects.None, 0f);
+        for (var y = 0; y < ceiling; y += 6)
+            Fill(spriteBatch, pixel, x, y, Math.Min(6, ceiling - y),
+                y / 6 % 2 == 0 ? new Color(214, 160, 32) : new Color(28, 28, 32));
+        if (wallBottom > ceiling)
+            Fill(spriteBatch, pixel, x, ceiling, wallBottom - ceiling, new Color(28, 28, 32));
     }
+
+    private static void Fill(
+        SpriteBatch spriteBatch, Texture2D pixel, float x, int y, int height, Color color) =>
+        spriteBatch.Draw(pixel, new Vector2(x, y), null, color, 0f, Vector2.Zero,
+            new Vector2(PortalWidth, height), SpriteEffects.None, 0f);
 }
