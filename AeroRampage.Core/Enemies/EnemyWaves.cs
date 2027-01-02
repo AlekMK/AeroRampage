@@ -20,7 +20,7 @@ public class EnemyWaves
     private const float FlashSeconds = 0.08f;
     private const int ShotSize = 5;
     private const int MaxShots = 48;
-    private const float HoverAt = 0.62f;     // how far across the screen a hovering ship stops
+    private const float HoverAt = 0.55f;     // how far across the screen a hovering ship stops
 
     private class Enemy
     {
@@ -250,6 +250,8 @@ public class EnemyWaves
     private void UpdateGun(Enemy enemy, float seconds, Vector2 target)
     {
         if (!CanShoot(enemy) || Spent(enemy)) return;
+        // A hovering ship holds its fire until it has arrived, and while it leaves.
+        if (enemy.Type.Move == EnemyMove.Hover && (enemy.X > enemy.StopX || enemy.Leaving)) return;
 
         enemy.Cooldown -= seconds;
         if (enemy.Cooldown > 0) return;

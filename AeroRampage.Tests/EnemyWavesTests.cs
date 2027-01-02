@@ -128,4 +128,24 @@ public class EnemyWavesTests
 
         Assert.True(stage.TotalWaves >= 80);
     }
+
+    [Fact]
+    public void A_mining_drone_fires_on_arrival_and_again_before_leaving()
+    {
+        var stage = new StageDefinition("test",
+            [new SectionDefinition(1, 1, [[new GroupDefinition("Mining Drone", 1)]])], []);
+        var waves = new EnemyWaves(EnemyDefinition.LoadAll(), stage, 480, 270, 1);
+        var shots = new System.Collections.Generic.List<float>();
+
+        for (var time = 0f; time < 12f; time += 0.02f)
+        {
+            var before = waves.ShotCount;
+            waves.Update(0.02f, new Microsoft.Xna.Framework.Vector2(40, 135));
+            if (waves.ShotCount > before) shots.Add(time);
+        }
+
+        Assert.Equal(2, shots.Count);
+        Assert.InRange(shots[1] - shots[0], 2.5f, 2.9f);
+        Assert.Equal(0, waves.Count); // it has left again
+    }
 }
