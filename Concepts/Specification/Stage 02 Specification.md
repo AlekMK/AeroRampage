@@ -5,7 +5,7 @@
 ## Implementation so far
 
 - Playable part: City Approach and Industrial Defenses, as four data-driven sections. It ends when the last wave is gone.
-- Enemies from `Concepts/Art/Stage 02`: Interceptor Drone (`Drone.png`), Mining Drone (`Small.png`: flies in, hovers, fires, retreats), Crawler (`Medium.png`), Heavy Crawler (`Big Ground.png`) and Heavy Gunship (`Big Gunship.png`).
+- Enemies from `Concepts/Art/Stage 02`: Mining Drone (`Small.png`: flies in, hovers, fires, retreats), Crawler (`Medium.png`), Heavy Crawler (`Big Ground.png`) and Heavy Gunship (`Big Gunship.png`). `Drone.png` is reserved as the small drone IRONCLAW will deploy.
 - Rail Turret and Ground Turret stand on the factory floor and scroll with it. The Rail Turret does not move along a rail yet.
 - City: the two building sheets form the near and far skylines; the two floor strips alternate. The floor (`floorHeight` in the stage data) limits how low everything flies.
 - Not in the game yet: the tunnel pictures.
