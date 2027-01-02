@@ -68,15 +68,17 @@ public sealed class StageRun
         _findTarget = FindTarget;
         Seed = seed;
 
-        Player = new Player(aircraft, input, width, height);
+        // A stage with a floor is flown, fought and walked above it.
+        var ground = height - stage.FloorHeight;
+        Player = new Player(aircraft, input, width, ground);
         var weaponLevel = startAtBoss ? WeaponDefinition.LevelCount : from?.WeaponLevel ?? 1;
         while (Player.WeaponLevel < Math.Min(weaponLevel, WeaponDefinition.LevelCount))
             Player.UpgradeWeapon();
         if (from is not null) Player.AddScore(from.Score);
 
         _enemies = new EnemyWaves(
-            enemyTypes, stage, width, height, seed, _particles, from?.Section ?? 0);
-        _bases = new GroundBases(stage.Bases, width, height, seed, _particles);
+            enemyTypes, stage, width, ground, seed, _particles, from?.Section ?? 0);
+        _bases = new GroundBases(stage.Bases, width, ground, seed, _particles);
         _section = _enemies.Section;
     }
 

@@ -4,23 +4,23 @@
   "backdrop": "City",
   "hasBoss": false,
   "basesFireFromSection": 2,
+  "floorHeight": 26,
   "weaponDropKills": 40,
   "healthDropKills": 35,
   "bases": [
-    { "sprite": "base_radar", "width": 120, "height": 57, "hitbox": { "x": 0, "y": 0, "width": 120, "height": 57 } },
-    { "sprite": "base_tower", "width": 52, "height": 69, "hitbox": { "x": 12, "y": 2, "width": 28, "height": 67 },
-      "weapon": "Gun", "health": 8, "score": 250, "fireInterval": 2.0, "shotSpeed": 120, "muzzle": { "x": 26, "y": 12 } },
-    { "sprite": "base_bunker", "width": 100, "height": 37, "hitbox": { "x": 10, "y": 8, "width": 80, "height": 29 },
-      "weapon": "Missile", "health": 14, "score": 400, "fireInterval": 3.5, "shotSpeed": 90, "muzzle": { "x": 50, "y": 8 } }
+    { "sprite": "turret_rail", "width": 32, "height": 24, "hitbox": { "x": 2, "y": 2, "width": 28, "height": 22 },
+      "weapon": "Gun", "health": 6, "score": 250, "fireInterval": 1.8, "shotSpeed": 130, "muzzle": { "x": 1, "y": 8 } },
+    { "sprite": "turret_ground", "width": 54, "height": 40, "hitbox": { "x": 8, "y": 6, "width": 42, "height": 34 },
+      "weapon": "Missile", "health": 14, "score": 400, "fireInterval": 3.5, "shotSpeed": 90, "muzzle": { "x": 3, "y": 4 } }
   ],
   "sections": [
     {
       "waves": 10,
       "interval": 3.0,
       "formations": [
-        [{ "enemy": "Drone", "count": 6 }],
+        [{ "enemy": "Interceptor Drone", "count": 4 }],
         [{ "enemy": "Mining Drone", "count": 2 }],
-        [{ "enemy": "Interceptor", "count": 2 }]
+        [{ "enemy": "Interceptor Drone", "count": 2 }]
       ]
     },
     {
@@ -28,9 +28,9 @@
       "interval": 3.2,
       "formations": [
         [{ "enemy": "Mining Drone", "count": 3 }],
-        [{ "enemy": "Interceptor", "count": 2 }, { "enemy": "Drone", "count": 4 }],
-        [{ "enemy": "Attack Helicopter", "count": 2 }, { "enemy": "Mining Drone", "count": 2 }],
-        [{ "enemy": "Drone", "count": 5 }, { "enemy": "Drone", "count": 5 }]
+        [{ "enemy": "Interceptor Drone", "count": 2 }, { "enemy": "Interceptor Drone", "count": 3 }],
+        [{ "enemy": "Interceptor Drone", "count": 2 }, { "enemy": "Mining Drone", "count": 2 }],
+        [{ "enemy": "Interceptor Drone", "count": 3 }, { "enemy": "Interceptor Drone", "count": 3 }]
       ]
     },
     {
@@ -38,9 +38,9 @@
       "interval": 3.6,
       "formations": [
         [{ "enemy": "Crawler", "count": 2 }],
-        [{ "enemy": "Drone", "count": 6 }, { "enemy": "Crawler", "count": 1 }],
+        [{ "enemy": "Interceptor Drone", "count": 4 }, { "enemy": "Crawler", "count": 1 }],
         [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Crawler", "count": 2 }],
-        [{ "enemy": "Interceptor", "count": 3 }]
+        [{ "enemy": "Interceptor Drone", "count": 3 }]
       ]
     },
     {
@@ -49,8 +49,8 @@
       "formations": [
         [{ "enemy": "Heavy Crawler", "count": 1 }],
         [{ "enemy": "Mining Drone", "count": 2 }, { "enemy": "Crawler", "count": 2 }],
-        [{ "enemy": "Gunship", "count": 1 }, { "enemy": "Crawler", "count": 1 }],
-        [{ "enemy": "Interceptor", "count": 2 }, { "enemy": "Heavy Crawler", "count": 1 }]
+        [{ "enemy": "Heavy Gunship", "count": 1 }, { "enemy": "Crawler", "count": 1 }],
+        [{ "enemy": "Interceptor Drone", "count": 2 }, { "enemy": "Heavy Crawler", "count": 1 }]
       ]
     }
   ]

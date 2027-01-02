@@ -93,7 +93,7 @@ public class AeroRampageGame : Game
         _backgrounds =
         [
             new Stage1Background(GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight),
-            new CityBackground(GraphicsDevice, VirtualWidth, VirtualHeight)
+            new CityBackground(GraphicsDevice, LoadTexture, VirtualWidth, VirtualHeight)
         ];
         var buildings = new Dictionary<string, Texture2D>(); // stages share pictures
         _baseSprites = Array.ConvertAll(_stages, stage => Array.ConvertAll(stage.Bases, item =>

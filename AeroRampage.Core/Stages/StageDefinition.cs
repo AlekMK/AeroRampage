@@ -16,7 +16,8 @@ public sealed record StageDefinition(
     int HealthDropKills = 50,
     string Id = "stage1",
     bool HasBoss = true,
-    StageBackdrop Backdrop = StageBackdrop.Mountains)
+    StageBackdrop Backdrop = StageBackdrop.Mountains,
+    int FloorHeight = 0)
 {
     /// <summary>How many stages have data files, numbered from 1.</summary>
     public const int Count = 2;
@@ -56,6 +57,9 @@ public sealed record StageDefinition(
                         throw new InvalidDataException("A group needs an enemy and a count.");
             }
         }
+
+        if (stage.FloorHeight < 0)
+            throw new InvalidDataException($"Stage '{stage.Name}' has an invalid floor.");
 
         if (stage.WeaponDropKills <= 0 || stage.HealthDropKills <= 0)
             throw new InvalidDataException($"Stage '{stage.Name}' has an invalid drop rate.");

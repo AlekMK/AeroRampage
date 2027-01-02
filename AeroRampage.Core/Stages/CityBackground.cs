@@ -4,30 +4,31 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace AeroRampage.Stages;
 
-/// <summary>
-/// Industrial Megacity: two skylines against a smoggy sky. The buildings are painted in code
-/// as stand-ins until there is art for them.
-/// </summary>
+/// <summary>Industrial Megacity: a smoggy sky, two skylines and the factory floor.</summary>
 public sealed class CityBackground : IStageBackground
 {
-    private const int Pieces = 6;
+    private const float TextureScale = 0.25f; // the art is drawn at 4x
+    private const float FarScale = 1.4f;      // the far skyline has to show above the near one
+    private const float FloorSpeed = GroundBases.ScrollSpeed; // turrets stand on it
+    private const float SeamOverlap = -0.5f;  // hides hairlines between floor pieces
+    private const int FloorTop = 28;          // height of the floor picture
 
     private static readonly Color SkyTop = new(16, 22, 36);
     private static readonly Color Horizon = new(150, 92, 58);
-    private static readonly Color FarWall = new(70, 60, 66);
-    private static readonly Color NearWall = new(30, 34, 44);
-    private static readonly Color WorkLight = new(255, 170, 60);
-    private static readonly Color Cyan = new(80, 220, 230);
+    private static readonly Color NearTint = new(215, 215, 225); // keeps the action readable
 
     private readonly int _width;
     private readonly int _height;
     private readonly Texture2D _sky;
-    private readonly Texture2D[] _farTowers = new Texture2D[Pieces];
-    private readonly Texture2D[] _nearTowers = new Texture2D[Pieces];
+    private readonly Texture2D[] _farTowers;
+    private readonly Texture2D[] _nearTowers;
+    private readonly Texture2D[] _floor;
     private readonly ScrollingRow _far;
     private readonly ScrollingRow _near;
+    private readonly ScrollingRow _ground;
 
-    public CityBackground(GraphicsDevice device, int width, int height)
+    public CityBackground(
+        GraphicsDevice device, Func<string, Texture2D> load, int width, int height)
     {
         _width = width;
         _height = height;
@@ -37,69 +38,54 @@ public sealed class CityBackground : IStageBackground
             colors[y] = Color.Lerp(SkyTop, Horizon, y / (height - 1f));
         _sky.SetData(colors);
 
-        var random = new Random(2); // the same skyline every time
-        for (var i = 0; i < Pieces; i++)
-        {
-            _farTowers[i] = Tower(device, random, 24, 50, 90, 170, FarWall, 0.02);
-            _nearTowers[i] = Tower(device, random, 30, 70, 40, 110, NearWall, 0.08);
-        }
+        _farTowers =
+        [
+            load("Assets.city_far1.png"), load("Assets.city_far2.png"),
+            load("Assets.city_far3.png"), load("Assets.city_far4.png")
+        ];
+        _nearTowers =
+        [
+            load("Assets.city_near1.png"), load("Assets.city_near2.png"),
+            load("Assets.city_near3.png"), load("Assets.city_near4.png")
+        ];
+        _floor = [load("Assets.floor1.png"), load("Assets.floor2.png")];
 
-        _far = new ScrollingRow(Widths(_farTowers), 10, -6, 4, width, Random.Shared);
-        _near = new ScrollingRow(Widths(_nearTowers), 26, -4, 22, width, Random.Shared);
+        _far = new ScrollingRow(
+            Widths(_farTowers, FarScale), 10, -10, 12, width, Random.Shared);
+        _near = new ScrollingRow(Widths(_nearTowers, 1), 24, 10, 90, width, Random.Shared);
+        _ground = new ScrollingRow(
+            Widths(_floor, 1), FloorSpeed, SeamOverlap, SeamOverlap, width, Random.Shared);
     }
 
     public void Update(float seconds)
     {
         _far.Update(seconds);
         _near.Update(seconds);
+        _ground.Update(seconds);
     }
 
     public void Draw(SpriteBatch spriteBatch)
     {
         spriteBatch.Draw(_sky, new Rectangle(0, 0, _width, _height), Color.White);
-        DrawRow(spriteBatch, _far, _farTowers);
-        DrawRow(spriteBatch, _near, _nearTowers);
+        var street = _height - FloorTop;
+        DrawRow(spriteBatch, _far, _farTowers, FarScale, street, Color.White);
+        DrawRow(spriteBatch, _near, _nearTowers, 1, street, NearTint);
+        DrawRow(spriteBatch, _ground, _floor, 1, _height, Color.White);
     }
 
-    private void DrawRow(SpriteBatch spriteBatch, ScrollingRow row, Texture2D[] towers)
+    private static void DrawRow(SpriteBatch spriteBatch, ScrollingRow row, Texture2D[] textures,
+        float scale, float bottom, Color color)
     {
         for (var i = 0; i < row.Items.Count; i++)
         {
             var (piece, x) = row.Items[i];
-            spriteBatch.Draw(towers[piece], new Vector2(x, _height - towers[piece].Height), Color.White);
+            var size = TextureScale * scale;
+            spriteBatch.Draw(textures[piece],
+                new Vector2(x, bottom - textures[piece].Height * size), null, color,
+                0f, Vector2.Zero, size, SpriteEffects.None, 0f);
         }
     }
 
-    private static float[] Widths(Texture2D[] textures) =>
-        Array.ConvertAll(textures, texture => (float)texture.Width);
-
-    // A block with a narrower top, sometimes a chimney light, and a scatter of lit windows.
-    private static Texture2D Tower(GraphicsDevice device, Random random,
-        int minWidth, int maxWidth, int minHeight, int maxHeight, Color wall, double lit)
-    {
-        var width = random.Next(minWidth, maxWidth + 1);
-        var height = random.Next(minHeight, maxHeight + 1);
-        var roof = random.Next(6, 18);
-        var inset = random.Next(3, width / 3);
-        var pixels = new Color[width * height];
-
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-            if (y >= roof || (x >= inset && x < width - inset))
-                pixels[y * width + x] = wall;
-
-        for (var y = roof + 4; y < height - 3; y += 7)
-        for (var x = 3; x < width - 4; x += 6)
-        {
-            if (random.NextDouble() >= lit) continue;
-            var glow = random.Next(5) == 0 ? Cyan : WorkLight;
-            pixels[y * width + x] = pixels[y * width + x + 1] = Color.Lerp(wall, glow, 0.8f);
-        }
-
-        pixels[width / 2] = WorkLight;
-
-        var texture = new Texture2D(device, width, height);
-        texture.SetData(pixels);
-        return texture;
-    }
+    private static float[] Widths(Texture2D[] textures, float scale) =>
+        Array.ConvertAll(textures, texture => texture.Width * TextureScale * scale);
 }

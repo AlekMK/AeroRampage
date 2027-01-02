@@ -8,12 +8,12 @@ using Microsoft.Xna.Framework.Graphics;
 namespace AeroRampage.Stages;
 
 /// <summary>
-/// Military buildings scrolling along the bottom, in front of the mountains. Armed ones shoot
+/// Buildings and turrets scrolling along the ground. Armed ones shoot
 /// and can be destroyed; flying into a building does no harm.
 /// </summary>
 public class GroundBases
 {
-    private const float ScrollSpeed = 40f;
+    public const float ScrollSpeed = 40f;
     private const int MinGap = 70;
     private const int MaxGap = 220;
     private const float MinFireDistance = 40f;
